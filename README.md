@@ -139,6 +139,9 @@ Validated against a production corpus: a real contest submission verified
 by a platform's own (closed) checker reproduces the same verdict under
 bylines, from both the raw and the redacted transcript.
 
+See `examples/self-verification/` for bylines verifying its own
+development session — bundle, policy and report included, warts and all.
+
 ## License
 
 MIT

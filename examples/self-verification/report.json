@@ -1,0 +1,373 @@
+{
+  "schema": 1,
+  "tool": "bylines",
+  "version": "0.2.0",
+  "generated_at": "2026-11-30T16:57:20.006068+00:00",
+  "verdict": "pass",
+  "repo": {
+    "path": "/home/hatch/workspace/selfcheck/bylines",
+    "name": "bylines",
+    "commit": null
+  },
+  "inputs": {
+    "harness": "events",
+    "sessions": [
+      {
+        "file": "redacted/193caeb3-790b-4c7f-8d68-6bbff8941d88.events.jsonl",
+        "sha256": "ba46a804959b3c4f8b5358f5a2b42925f5ff965a9db5b55e7733cd631df975c6",
+        "events": 476
+      }
+    ],
+    "anchor": null,
+    "events_total": 476,
+    "ts_min": "2026-11-30T14:31:21.428591+00:00",
+    "ts_max": "2026-11-30T16:56:34.806773+00:00"
+  },
+  "policy": {
+    "window": {
+      "opens": "2026-11-30T00:00:00+00:00",
+      "closes": "2026-12-02T00:00:00+00:00"
+    },
+    "counted": {
+      "include": [
+        "**/*.py",
+        "**/*.md"
+      ],
+      "exclude": [
+        "corpus/**"
+      ]
+    },
+    "reproduces": {
+      "authored_min": 0.3,
+      "unwritten_max": 0.4
+    },
+    "revised": {
+      "min_files": 1,
+      "min_ops": 2
+    },
+    "coverage": {
+      "unexplained": "warn",
+      "declared": []
+    }
+  },
+  "files": [
+    {
+      "path": "DESIGN.md",
+      "lines": 140,
+      "authored": 11,
+      "external": 63,
+      "unknown": 66,
+      "authored_pct": 0.0786,
+      "replay_match": "none",
+      "ops": 0
+    },
+    {
+      "path": "README.md",
+      "lines": 145,
+      "authored": 109,
+      "external": 36,
+      "unknown": 0,
+      "authored_pct": 0.7517,
+      "replay_match": "exact",
+      "ops": 6
+    },
+    {
+      "path": "src/bylines/__init__.py",
+      "lines": 4,
+      "authored": 2,
+      "external": 2,
+      "unknown": 0,
+      "authored_pct": 0.5,
+      "replay_match": "exact",
+      "ops": 2
+    },
+    {
+      "path": "src/bylines/adapters/__init__.py",
+      "lines": 12,
+      "authored": 8,
+      "external": 4,
+      "unknown": 0,
+      "authored_pct": 0.6667,
+      "replay_match": "exact",
+      "ops": 2
+    },
+    {
+      "path": "src/bylines/adapters/claude_code.py",
+      "lines": 156,
+      "authored": 139,
+      "external": 17,
+      "unknown": 0,
+      "authored_pct": 0.891,
+      "replay_match": "exact",
+      "ops": 1
+    },
+    {
+      "path": "src/bylines/adapters/eventfile.py",
+      "lines": 47,
+      "authored": 40,
+      "external": 7,
+      "unknown": 0,
+      "authored_pct": 0.8511,
+      "replay_match": "exact",
+      "ops": 1
+    },
+    {
+      "path": "src/bylines/adapters/muse.py",
+      "lines": 136,
+      "authored": 117,
+      "external": 19,
+      "unknown": 0,
+      "authored_pct": 0.8603,
+      "replay_match": "exact",
+      "ops": 2
+    },
+    {
+      "path": "src/bylines/checks.py",
+      "lines": 160,
+      "authored": 138,
+      "external": 18,
+      "unknown": 4,
+      "authored_pct": 0.8625,
+      "replay_match": "diverged",
+      "ops": 3
+    },
+    {
+      "path": "src/bylines/cli.py",
+      "lines": 248,
+      "authored": 214,
+      "external": 34,
+      "unknown": 0,
+      "authored_pct": 0.8629,
+      "replay_match": "exact",
+      "ops": 8
+    },
+    {
+      "path": "src/bylines/events.py",
+      "lines": 73,
+      "authored": 58,
+      "external": 15,
+      "unknown": 0,
+      "authored_pct": 0.7945,
+      "replay_match": "exact",
+      "ops": 3
+    },
+    {
+      "path": "src/bylines/policy.py",
+      "lines": 75,
+      "authored": 67,
+      "external": 8,
+      "unknown": 0,
+      "authored_pct": 0.8933,
+      "replay_match": "exact",
+      "ops": 1
+    },
+    {
+      "path": "src/bylines/redact.py",
+      "lines": 64,
+      "authored": 51,
+      "external": 13,
+      "unknown": 0,
+      "authored_pct": 0.7969,
+      "replay_match": "exact",
+      "ops": 1
+    },
+    {
+      "path": "src/bylines/replay.py",
+      "lines": 120,
+      "authored": 96,
+      "external": 18,
+      "unknown": 6,
+      "authored_pct": 0.8,
+      "replay_match": "diverged",
+      "ops": 5
+    },
+    {
+      "path": "src/bylines/report.py",
+      "lines": 85,
+      "authored": 77,
+      "external": 8,
+      "unknown": 0,
+      "authored_pct": 0.9059,
+      "replay_match": "exact",
+      "ops": 1
+    },
+    {
+      "path": "tests/test_claude_code.py",
+      "lines": 125,
+      "authored": 102,
+      "external": 23,
+      "unknown": 0,
+      "authored_pct": 0.816,
+      "replay_match": "exact",
+      "ops": 1
+    },
+    {
+      "path": "tests/test_cli.py",
+      "lines": 103,
+      "authored": 82,
+      "external": 21,
+      "unknown": 0,
+      "authored_pct": 0.7961,
+      "replay_match": "exact",
+      "ops": 2
+    },
+    {
+      "path": "tests/test_redact.py",
+      "lines": 135,
+      "authored": 109,
+      "external": 26,
+      "unknown": 0,
+      "authored_pct": 0.8074,
+      "replay_match": "exact",
+      "ops": 3
+    },
+    {
+      "path": "tests/test_replay.py",
+      "lines": 76,
+      "authored": 54,
+      "external": 18,
+      "unknown": 4,
+      "authored_pct": 0.7105,
+      "replay_match": "diverged",
+      "ops": 1
+    }
+  ],
+  "checks": {
+    "reproduces": {
+      "status": "pass",
+      "note": null,
+      "lines": 1904,
+      "authored": 1474,
+      "unwritten": 430,
+      "authored_pct": 0.7742,
+      "unwritten_pct": 0.2258,
+      "authored_min": 0.3,
+      "unwritten_max": 0.4
+    },
+    "in_window": {
+      "status": "pass",
+      "events": 476,
+      "violations": 0,
+      "first_violation": null
+    },
+    "revised": {
+      "status": "pass",
+      "files": [
+        "README.md",
+        "src/bylines/__init__.py",
+        "src/bylines/adapters/__init__.py",
+        "src/bylines/adapters/muse.py",
+        "src/bylines/cli.py",
+        "src/bylines/events.py",
+        "tests/test_cli.py",
+        "tests/test_redact.py"
+      ],
+      "min_files": 1,
+      "min_ops": 2
+    },
+    "coverage": {
+      "status": "warn",
+      "files": [
+        {
+          "path": ".github/workflows/ci.yml",
+          "class": "reproduced"
+        },
+        {
+          "path": ".gitignore",
+          "class": "unexplained"
+        },
+        {
+          "path": "DESIGN.md",
+          "class": "unexplained"
+        },
+        {
+          "path": "LICENSE",
+          "class": "reproduced"
+        },
+        {
+          "path": "README.md",
+          "class": "reproduced"
+        },
+        {
+          "path": "action.yml",
+          "class": "reproduced"
+        },
+        {
+          "path": "pyproject.toml",
+          "class": "reproduced"
+        },
+        {
+          "path": "src/bylines/__init__.py",
+          "class": "reproduced"
+        },
+        {
+          "path": "src/bylines/adapters/__init__.py",
+          "class": "reproduced"
+        },
+        {
+          "path": "src/bylines/adapters/claude_code.py",
+          "class": "reproduced"
+        },
+        {
+          "path": "src/bylines/adapters/eventfile.py",
+          "class": "reproduced"
+        },
+        {
+          "path": "src/bylines/adapters/muse.py",
+          "class": "reproduced"
+        },
+        {
+          "path": "src/bylines/checks.py",
+          "class": "reproduced"
+        },
+        {
+          "path": "src/bylines/cli.py",
+          "class": "reproduced"
+        },
+        {
+          "path": "src/bylines/events.py",
+          "class": "reproduced"
+        },
+        {
+          "path": "src/bylines/policy.py",
+          "class": "reproduced"
+        },
+        {
+          "path": "src/bylines/redact.py",
+          "class": "reproduced"
+        },
+        {
+          "path": "src/bylines/replay.py",
+          "class": "reproduced"
+        },
+        {
+          "path": "src/bylines/report.py",
+          "class": "reproduced"
+        },
+        {
+          "path": "tests/test_claude_code.py",
+          "class": "reproduced"
+        },
+        {
+          "path": "tests/test_cli.py",
+          "class": "reproduced"
+        },
+        {
+          "path": "tests/test_redact.py",
+          "class": "reproduced"
+        },
+        {
+          "path": "tests/test_replay.py",
+          "class": "reproduced"
+        }
+      ],
+      "unexplained": [
+        ".gitignore",
+        "DESIGN.md"
+      ]
+    }
+  },
+  "warnings": [
+    "edit to never-written file skipped: DESIGN.md"
+  ]
+}
