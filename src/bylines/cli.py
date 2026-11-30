@@ -1,0 +1,179 @@
+"""bylines CLI: verify / report."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+from . import __version__
+from .adapters import ADAPTERS
+from .checks import load_repo_files, run_checks
+from .events import Event
+from .policy import Policy
+from .replay import replay
+from .report import badge_line, render_md
+
+
+def _collect_session_files(paths: list[str]) -> list[Path]:
+    files: list[Path] = []
+    for raw in paths:
+        p = Path(raw)
+        if p.is_dir():
+            files.extend(sorted(p.rglob("*.jsonl")))
+        elif p.is_file():
+            files.append(p)
+        else:
+            raise SystemExit(f"sessions path not found: {raw}")
+    return files
+
+
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _git_head(repo: Path) -> str | None:
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(repo), "rev-parse", "HEAD"],
+            capture_output=True, text=True, timeout=10)
+        return out.stdout.strip() or None if out.returncode == 0 else None
+    except Exception:
+        return None
+
+
+def _slice_by_anchor(events: list[Event], anchor: str) -> tuple[list[Event], bool]:
+    """Drop events before the first event that mentions the anchor.
+
+    Mirrors how submission bundles cut sessions at the moment the repo was
+    first referenced, so pre-existing history cannot poison the window or
+    the line classification.
+    """
+    hits = [e.ts for e in events
+            if any(anchor in (t or "") for t in
+                   (e.path, e.content, e.new, e.text))]
+    if not hits:
+        return events, False
+    start = min(hits)
+    return [e for e in events if e.ts >= start], True
+
+
+def cmd_verify(args: argparse.Namespace) -> int:
+    repo = Path(args.repo).resolve()
+    if not repo.is_dir():
+        print(f"repo not found: {repo}", file=sys.stderr)
+        return 2
+    adapter = ADAPTERS.get(args.harness)
+    if adapter is None:
+        print(f"unknown harness: {args.harness}", file=sys.stderr)
+        return 2
+
+    session_files = _collect_session_files(args.sessions)
+    if not session_files:
+        print("no session files found", file=sys.stderr)
+        return 2
+
+    events: list[Event] = []
+    session_meta = []
+    for sf in session_files:
+        evs = adapter(sf)
+        events.extend(evs)
+        session_meta.append({
+            "file": str(sf), "sha256": _sha256(sf), "events": len(evs),
+        })
+
+    anchor = None if args.no_anchor else (args.anchor or repo.name)
+    anchor_found = None
+    if anchor:
+        events, anchor_found = _slice_by_anchor(events, anchor)
+    events.sort(key=lambda e: e.ts)
+
+    policy = Policy.load(args.policy)
+    result = replay(events, repo.name)
+    repo_files = load_repo_files(repo)
+    checks, rows = run_checks(repo_files, result, events, policy)
+
+    verdict = ("fail" if any(c.get("status") == "fail"
+                             for c in checks.values()) else "pass")
+    report = {
+        "schema": 1,
+        "tool": "bylines",
+        "version": __version__,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "verdict": verdict,
+        "repo": {"path": str(repo), "name": repo.name,
+                 "commit": _git_head(repo)},
+        "inputs": {
+            "harness": args.harness,
+            "sessions": session_meta,
+            "anchor": anchor if anchor_found else None,
+            "events_total": len(events),
+            "ts_min": result.ts_min.isoformat() if result.ts_min else None,
+            "ts_max": result.ts_max.isoformat() if result.ts_max else None,
+        },
+        "policy": policy.as_dict(),
+        "files": rows,
+        "checks": checks,
+        "warnings": result.warnings[:50],
+    }
+
+    if args.out:
+        Path(args.out).write_text(
+            json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    md = render_md(report)
+    if args.md:
+        Path(args.md).write_text(md, encoding="utf-8")
+    print(badge_line(report))
+    for name, chk in checks.items():
+        print(f"  {name}: {chk.get('status')}")
+    return 0 if verdict == "pass" else 1
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    report = json.loads(Path(args.infile).read_text(encoding="utf-8"))
+    md = render_md(report)
+    if args.md:
+        Path(args.md).write_text(md, encoding="utf-8")
+    else:
+        print(md)
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="bylines", description=__doc__)
+    parser.add_argument("--version", action="version",
+                        version=f"bylines {__version__}")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    v = sub.add_parser("verify", help="verify a repo against session transcripts")
+    v.add_argument("--repo", required=True)
+    v.add_argument("--sessions", nargs="+", required=True,
+                   help="session .jsonl files or directories containing them")
+    v.add_argument("--harness", default="muse")
+    v.add_argument("--policy", default=None)
+    v.add_argument("--anchor", default=None,
+                   help="slice sessions from first mention (default: repo name)")
+    v.add_argument("--no-anchor", action="store_true")
+    v.add_argument("--out", default=None, help="write report.json here")
+    v.add_argument("--md", default=None, help="write report.md here")
+    v.set_defaults(func=cmd_verify)
+
+    r = sub.add_parser("report", help="render a report.json as Markdown")
+    r.add_argument("--in", dest="infile", required=True)
+    r.add_argument("--md", default=None)
+    r.set_defaults(func=cmd_report)
+
+    args = parser.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
