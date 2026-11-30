@@ -177,6 +177,12 @@ def cmd_redact(args: argparse.Namespace) -> int:
             start = min(e.ts for e in sliced)
             loaded = [(sf, [e for e in evs if e.ts >= start])
                       for sf, evs in loaded]
+    if args.path_prefix:
+        prefix = args.path_prefix.rstrip("/")
+        loaded = [(sf, [e for e in evs
+                        if e.kind not in ("write", "edit")
+                        or (e.path or "").startswith(prefix)])
+                  for sf, evs in loaded]
     total = 0
     for sf, evs in loaded:
         dest = out_dir / (sf.stem + ".events.jsonl")
@@ -224,6 +230,11 @@ def main(argv: list[str] | None = None) -> int:
                    help="slice events from the first mention of this "
                         "string before redacting (e.g. the repo name); "
                         "recommended for full-history session files")
+    x.add_argument("--path-prefix", default=None,
+                   help="drop write/edit events whose session-side path "
+                        "does not start with this prefix; use it to scope "
+                        "a bundle to one project when a session touched "
+                        "several (their payloads would otherwise be kept)")
     x.add_argument("--out", required=True,
                    help="output directory for *.events.jsonl files")
     x.set_defaults(func=cmd_redact)

@@ -21,11 +21,17 @@ from .events import Event, hash_line
 
 
 def to_relpath(raw: str, repo_name: str) -> str | None:
-    """Map a session-side path to a repo-relative path, or None if outside."""
+    """Map a session-side path to a repo-relative path, or None if outside.
+
+    The repo root is the FIRST directory named after the repo: a path
+    like ~/workspace/bylines/src/bylines/cli.py maps to
+    src/bylines/cli.py, not cli.py (the last occurrence would strip the
+    repo's own nested directory of the same name).
+    """
     p = raw.replace("\\", "/")
     if repo_name:
         marker = f"/{repo_name}/"
-        idx = p.rfind(marker)
+        idx = p.find(marker)
         if idx >= 0:
             return p[idx + len(marker):]
         if p.startswith(f"{repo_name}/"):

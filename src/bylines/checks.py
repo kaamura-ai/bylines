@@ -126,9 +126,14 @@ def run_checks(
     }
 
     # ---- coverage ----
+    # Files the policy excludes are not part of the submission at all:
+    # they are neither counted nor flagged unexplained.  (Discovered by
+    # dogfooding: a local .venv/ would otherwise drown the result.)
     coverage_rows = []
     unexplained = []
     for rel, info in sorted(repo_files.items()):
+        if any(_matches(rel, pat) for pat in policy.exclude):
+            continue
         if rel in replayed.states:
             cls = "reproduced"
         elif rel in policy.declared:

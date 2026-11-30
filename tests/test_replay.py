@@ -69,3 +69,7 @@ def test_to_relpath():
     assert to_relpath("demo/a.py", "demo") == "a.py"
     assert to_relpath("/tmp/elsewhere.py", "demo") is None
     assert to_relpath("relative/a.py", "demo") == "relative/a.py"
+    # A nested directory sharing the repo's name is part of the repo:
+    # the repo root is the FIRST directory with that name.
+    assert (to_relpath("~/workspace/bylines/src/bylines/cli.py", "bylines")
+            == "src/bylines/cli.py")

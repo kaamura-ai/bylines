@@ -1,5 +1,7 @@
 # bylines
 
+[![CI](https://github.com/kaamura-ai/bylines/actions/workflows/ci.yml/badge.svg)](https://github.com/kaamura-ai/bylines/actions)
+
 **Every line has an author. Prove which ones were the agent's.**
 
 `bylines` verifies that work attributed to an AI agent was really produced
@@ -42,8 +44,11 @@ no longer free. See `DESIGN.md` for the full threat model.
 ## Install
 
 ```
-pipx install bylines        # or: pip install bylines
+pip install git+https://github.com/kaamura-ai/bylines
 ```
+
+(A PyPI release is in preparation; once it lands, `pipx install bylines`
+will work too.)
 
 Python 3.11+, standard library only. No network, no API keys, fully offline.
 

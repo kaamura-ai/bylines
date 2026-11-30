@@ -107,3 +107,28 @@ def test_redacted_paste_still_fails(tmp_path):
     assert code == 1
     assert report["checks"]["reproduces"]["status"] == "fail"
     assert report["checks"]["reproduces"]["authored_pct"] == 0.0
+
+
+def test_path_prefix_drops_other_projects_payloads(tmp_path):
+    rows = [
+        _msg("2026-12-02T09:59:00+00:00", "demo と private を作って"),
+        _write_call("c1", APP, "2026-12-02T10:00:00+00:00"),
+        _output("c1", "wrote app.py", "2026-12-02T10:00:01+00:00"),
+        _rec("2026-12-02T10:10:00+00:00",
+             {"type": "function_call", "name": "write", "call_id": "c9",
+              "arguments": json.dumps(
+                  {"path": "~/work/private/secret.py",
+                   "content": "TOP_SECRET_PAYLOAD = 1\n"})}),
+        _output("c9", "wrote secret.py", "2026-12-02T10:10:01+00:00"),
+    ]
+    sessions = tmp_path / "sessions"
+    sessions.mkdir()
+    (sessions / "s1.jsonl").write_text(_session(rows))
+    redacted = tmp_path / "redacted"
+    assert main(["redact", "--sessions", str(sessions), "--harness", "muse",
+                 "--anchor", "demo", "--path-prefix", "~/work/demo",
+                 "--out", str(redacted)]) == 0
+    blob = (redacted / "s1.events.jsonl").read_text()
+    assert "def main():" in blob
+    assert "TOP_SECRET_PAYLOAD" not in blob
+    assert "secret.py" not in blob
