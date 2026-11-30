@@ -4,7 +4,7 @@
 
 `bylines` verifies that work attributed to an AI agent was really produced
 inside the agent's own session. Give it a repository and the session
-transcripts (Muse, Claude Code, Codex, ...) and it will:
+transcripts (Muse, Claude Code, or a redacted bylines bundle) and it will:
 
 1. **Replay** every `write`/`edit` tool call in timestamp order, reconstructing
    each file exactly as the session built it.
@@ -53,11 +53,52 @@ Python 3.11+, standard library only. No network, no API keys, fully offline.
 bylines verify \
   --repo ./my-entry \
   --sessions ./bundle/sessions \
+  --harness claude-code \
   --policy policy.toml \
   --out report.json --md report.md
 ```
 
+`--harness` selects the transcript format: `muse` (Muse session JSONL,
+the default), `claude-code` (`~/.claude/projects/**/*.jsonl`, subagent
+transcripts included), or `events` (redacted bylines bundles, below).
+
 Exit code: `0` pass, `1` fail, `2` input error.
+
+## Redacted bundles
+
+Raw transcripts contain your prompts and everything your tools printed —
+not something you publish. `bylines redact` converts them into a shareable
+bylines event file:
+
+```
+bylines redact --sessions ~/.claude/projects/-home-dev-myrepo \
+  --harness claude-code --anchor myrepo --out ./attestation
+bylines verify --repo ./myrepo --sessions ./attestation --harness events
+```
+
+Redaction keeps timestamps, tool-call structure and the `write`/`edit`
+payloads (those lines are the artifact itself — the repo already publishes
+them), and removes all conversation text and tool outputs. Outputs survive
+only as per-line SHA-256 hashes, which is exactly what verification needs:
+a line first sighted in an output is still classified *external*, so a
+pasted file still fails — the verdict on a redacted bundle is the verdict
+on the raw transcript.
+
+## GitHub Action
+
+Commit a redacted bundle with your repo and verify it in CI:
+
+```yaml
+- uses: actions/checkout@v4
+- uses: kaamura-ai/bylines@main
+  with:
+    sessions: ./attestation
+    harness: events
+    policy: ./policy.toml
+```
+
+The action fails the job on a `fail` verdict and uploads `report.json` /
+`report.md` as artifacts.
 
 ## Policy (TOML)
 
@@ -84,9 +125,14 @@ unexplained = "fail"   # or "warn"
 
 ## Status
 
-v0.1 — Muse transcript adapter, replay engine, the four checks above,
-JSON/Markdown reports. Claude Code and Codex adapters, redacted bundles and a
-GitHub Action are on the roadmap (see `DESIGN.md`).
+v0.2 — Muse and Claude Code transcript adapters, replay engine, the four
+checks above, JSON/Markdown reports, redacted bundles (`bylines redact`),
+and a GitHub Action. A Codex adapter and transcript hash-chain anchoring
+are on the roadmap (see `DESIGN.md`).
+
+Validated against a production corpus: a real contest submission verified
+by a platform's own (closed) checker reproduces the same verdict under
+bylines, from both the raw and the redacted transcript.
 
 ## License
 

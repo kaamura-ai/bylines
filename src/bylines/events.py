@@ -6,11 +6,17 @@ downstream (replay, checks) only ever sees Events, never raw transcripts.
 
 from __future__ import annotations
 
+import hashlib
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 _TS_FRACTION = re.compile(r"(\.\d{6})\d+")
+
+
+def hash_line(line: str) -> str:
+    """Stable per-line hash; redacted bundles sight lines by hash only."""
+    return hashlib.sha256(line.encode("utf-8")).hexdigest()
 
 
 def parse_ts(value: str) -> datetime:
@@ -48,6 +54,7 @@ class Event:
     new: str | None = None           # edit new_text
     text: str | None = None          # visible text blob
     ok: bool = True                  # tool call succeeded (for write/edit)
+    line_hashes: tuple[str, ...] | None = None  # redacted visible sighting
     extra: dict = field(default_factory=dict)
 
     def visible_texts(self) -> list[tuple[str, str]]:

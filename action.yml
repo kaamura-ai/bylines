@@ -1,0 +1,54 @@
+name: "bylines verify"
+description: "Verify that an AI agent's session transcripts reproduce this repository: agent-work attestation by transcript replay."
+author: "kaamura-ai"
+inputs:
+  sessions:
+    description: "Session transcript path(s): files or directories, space-separated. Redacted bylines event files (harness: events) are the recommended thing to commit."
+    required: true
+  repo:
+    description: "Repository path to verify"
+    required: false
+    default: "."
+  policy:
+    description: "Path to a bylines policy TOML (optional)"
+    required: false
+  harness:
+    description: "Transcript harness: muse | claude-code | events"
+    required: false
+    default: "events"
+  ref:
+    description: "bylines git ref to install"
+    required: false
+    default: "main"
+outputs:
+  report:
+    description: "Path to the generated report.json"
+    value: ${{ steps.verify.outputs.report }}
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Install bylines
+      shell: bash
+      run: pip install "git+https://github.com/kaamura-ai/bylines@${{ inputs.ref }}"
+    - name: Verify
+      id: verify
+      shell: bash
+      run: |
+        echo "report=bylines-report.json" >> "$GITHUB_OUTPUT"
+        args=(--repo "${{ inputs.repo }}" --harness "${{ inputs.harness }}" --out bylines-report.json --md bylines-report.md)
+        if [ -n "${{ inputs.policy }}" ]; then args+=(--policy "${{ inputs.policy }}"); fi
+        bylines verify "${args[@]}" --sessions ${{ inputs.sessions }}
+    - name: Upload report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: bylines-report
+        path: |
+          bylines-report.json
+          bylines-report.md
+branding:
+  icon: "feather"
+  color: "gray-dark"

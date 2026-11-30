@@ -90,7 +90,16 @@ def cmd_verify(args: argparse.Namespace) -> int:
             "file": str(sf), "sha256": _sha256(sf), "events": len(evs),
         })
 
-    anchor = None if args.no_anchor else (args.anchor or repo.name)
+    if args.no_anchor:
+        anchor = None
+    elif args.anchor:
+        anchor = args.anchor
+    elif args.harness == "events":
+        # Bylines event files are already scoped by their producer
+        # (see `bylines redact --anchor`); use them as-is.
+        anchor = None
+    else:
+        anchor = repo.name
     anchor_found = None
     if anchor:
         events, anchor_found = _slice_by_anchor(events, anchor)
@@ -147,6 +156,38 @@ def cmd_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_redact(args: argparse.Namespace) -> int:
+    from .redact import write_redacted
+
+    adapter = ADAPTERS.get(args.harness)
+    if adapter is None:
+        print(f"unknown harness: {args.harness}", file=sys.stderr)
+        return 2
+    session_files = _collect_session_files(args.sessions)
+    if not session_files:
+        print("no session files found", file=sys.stderr)
+        return 2
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    loaded = [(sf, adapter(sf)) for sf in session_files]
+    if args.anchor:
+        union = [e for _, evs in loaded for e in evs]
+        sliced, found = _slice_by_anchor(union, args.anchor)
+        if found and sliced:
+            start = min(e.ts for e in sliced)
+            loaded = [(sf, [e for e in evs if e.ts >= start])
+                      for sf, evs in loaded]
+    total = 0
+    for sf, evs in loaded:
+        dest = out_dir / (sf.stem + ".events.jsonl")
+        write_redacted(evs, args.harness, dest)
+        total += len(evs)
+        print(f"{sf.name} -> {dest} ({len(evs)} events)")
+    print(f"redacted {total} events from {len(session_files)} file(s); "
+          "verify with --harness events")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="bylines", description=__doc__)
     parser.add_argument("--version", action="version",
@@ -170,6 +211,22 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--in", dest="infile", required=True)
     r.add_argument("--md", default=None)
     r.set_defaults(func=cmd_report)
+
+    x = sub.add_parser("redact",
+                       help="write redacted bylines event files from raw "
+                            "transcripts (prompts and tool outputs removed; "
+                            "outputs survive as per-line hashes)")
+    x.add_argument("--sessions", nargs="+", required=True,
+                   help="session .jsonl files or directories containing them")
+    x.add_argument("--harness", default="muse",
+                   help="source harness (default: muse)")
+    x.add_argument("--anchor", default=None,
+                   help="slice events from the first mention of this "
+                        "string before redacting (e.g. the repo name); "
+                        "recommended for full-history session files")
+    x.add_argument("--out", required=True,
+                   help="output directory for *.events.jsonl files")
+    x.set_defaults(func=cmd_redact)
 
     args = parser.parse_args(argv)
     return args.func(args)
