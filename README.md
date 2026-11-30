@@ -6,7 +6,7 @@
 
 `bylines` verifies that work attributed to an AI agent was really produced
 inside the agent's own session. Give it a repository and the session
-transcripts (Muse, Claude Code, or a redacted bylines bundle) and it will:
+transcripts (Muse, Claude Code, Codex, or a redacted bylines bundle) and it will:
 
 1. **Replay** every `write`/`edit` tool call in timestamp order, reconstructing
    each file exactly as the session built it.
@@ -65,7 +65,9 @@ bylines verify \
 
 `--harness` selects the transcript format: `muse` (Muse session JSONL,
 the default), `claude-code` (`~/.claude/projects/**/*.jsonl`, subagent
-transcripts included), or `events` (redacted bylines bundles, below).
+transcripts included), `codex` (`~/.codex/sessions/**/rollout-*.jsonl`,
+including `apply_patch` writes), or `events` (redacted bylines bundles,
+below).
 
 Exit code: `0` pass, `1` fail, `2` input error.
 
@@ -130,10 +132,10 @@ unexplained = "fail"   # or "warn"
 
 ## Status
 
-v0.2 — Muse and Claude Code transcript adapters, replay engine, the four
-checks above, JSON/Markdown reports, redacted bundles (`bylines redact`),
-and a GitHub Action. A Codex adapter and transcript hash-chain anchoring
-are on the roadmap (see `DESIGN.md`).
+v0.3 — Muse, Claude Code and Codex transcript adapters, replay engine,
+the four checks above, JSON/Markdown reports, redacted bundles
+(`bylines redact`), and a GitHub Action. Transcript hash-chain anchoring
+is on the roadmap (see `DESIGN.md`).
 
 Validated against a production corpus: a real contest submission verified
 by a platform's own (closed) checker reproduces the same verdict under

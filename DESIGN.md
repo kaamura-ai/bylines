@@ -1,9 +1,9 @@
-# bylines 設計書 v0.2
+# bylines 設計書 v0.3
 
 エージェント作業証明ベリファイア — 設計メモ
-2026-11-30 作成、2026-12-01 更新。ステータス：M1・M2 実装済み、
-https://github.com/kaamura-ai/bylines で公開。名称は bylines に決定
-（PyPI の空きを確認済み）。
+2026-11-30 作成、2026-12-01 更新。ステータス：M1・M2・M3（Codex
+アダプタ）実装済み、https://github.com/kaamura-ai/bylines で公開。
+名称は bylines に決定（PyPI の空きを確認済み）。
 
 ## 1. 解く問題
 
