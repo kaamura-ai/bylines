@@ -198,6 +198,23 @@ def cmd_redact(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_badge(args: argparse.Namespace) -> int:
+    from .badge import badge_markdown, render_badge_svg
+
+    try:
+        report = json.loads(Path(args.report).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"cannot read report: {exc}", file=sys.stderr)
+        return 2
+    if report.get("tool") != "bylines" or "verdict" not in report:
+        print("not a bylines report.json", file=sys.stderr)
+        return 2
+    out = Path(args.out)
+    out.write_text(render_badge_svg(report), encoding="utf-8")
+    print(badge_markdown(report, out.name))
+    return 0
+
+
 def cmd_chain(args: argparse.Namespace) -> int:
     from .chain import anchor_file
 
@@ -256,6 +273,15 @@ def main(argv: list[str] | None = None) -> int:
     x.add_argument("--out", required=True,
                    help="output directory for *.events.jsonl files")
     x.set_defaults(func=cmd_redact)
+
+    b = sub.add_parser("badge",
+                       help="render a verified badge (SVG) from a "
+                            "report.json and print the Markdown snippet "
+                            "to paste next to it")
+    b.add_argument("--report", required=True, help="report.json from verify")
+    b.add_argument("--out", default="badge.svg",
+                   help="where to write the SVG (default: badge.svg)")
+    b.set_defaults(func=cmd_badge)
 
     c = sub.add_parser("chain",
                        help="anchor existing *.events.jsonl bundles: write "

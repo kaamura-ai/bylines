@@ -19,7 +19,11 @@ inputs:
   version:
     description: "bylines version to install from PyPI (empty = latest)"
     required: false
-    default: "0.4.0"
+    default: "0.5.0"
+  comment:
+    description: "On pull_request events, post (or update) a PR comment with the verdict summary from the Markdown report"
+    required: false
+    default: "true"
 outputs:
   report:
     description: "Path to the generated report.json"
@@ -46,6 +50,33 @@ runs:
         args=(--repo "${{ inputs.repo }}" --harness "${{ inputs.harness }}" --out bylines-report.json --md bylines-report.md)
         if [ -n "${{ inputs.policy }}" ]; then args+=(--policy "${{ inputs.policy }}"); fi
         bylines verify "${args[@]}" --sessions ${{ inputs.sessions }}
+    - name: Comment on pull request
+      if: always() && inputs.comment == 'true' && github.event_name == 'pull_request'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        if [ ! -f bylines-report.md ]; then
+          echo "no bylines-report.md; skipping PR comment"
+          exit 0
+        fi
+        marker='<!-- bylines-verify -->'
+        {
+          echo "$marker"
+          cat bylines-report.md
+        } > bylines-comment.md
+        number="${{ github.event.pull_request.number }}"
+        existing=$(gh api "repos/$GITHUB_REPOSITORY/issues/$number/comments" \
+          --paginate \
+          --jq '.[] | select(.body | startswith("<!-- bylines-verify -->")) | .id' \
+          | head -n 1)
+        if [ -n "$existing" ]; then
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" \
+            -F body=@bylines-comment.md
+        else
+          gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$number/comments" \
+            -F body=@bylines-comment.md
+        fi
     - name: Upload report
       if: always()
       uses: actions/upload-artifact@v4
