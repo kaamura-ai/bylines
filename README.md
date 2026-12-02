@@ -44,11 +44,10 @@ no longer free. See `DESIGN.md` for the full threat model.
 ## Install
 
 ```
-pip install git+https://github.com/kaamura-ai/bylines
+pipx install bylines
 ```
 
-(A PyPI release is in preparation; once it lands, `pipx install bylines`
-will work too.)
+(or `pip install bylines`.)
 
 Python 3.11+, standard library only. No network, no API keys, fully offline.
 
