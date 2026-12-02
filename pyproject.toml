@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bylines"
-version = "0.3.0"
+version = "0.4.0"
 description = "Verify that an AI agent's submitted work was really written in its session: replay transcripts, classify every line by first appearance, and check authorship, time-window and revision rules."
 readme = "README.md"
 license = { text = "MIT" }

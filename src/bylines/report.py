@@ -58,6 +58,8 @@ def render_md(report: dict) -> str:
             detail = f"{len(chk.get('files', []))} file(s) revised"
         elif name == "coverage":
             detail = f"{len(chk.get('unexplained', []))} unexplained file(s)"
+        elif name == "chain":
+            detail = chk.get("note", "")
         lines.append(f"| {name} | {chk.get('status')} | {detail} |")
     lines.append("")
     lines.append("## Files (counted)")

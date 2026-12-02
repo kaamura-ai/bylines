@@ -109,6 +109,9 @@ def cmd_verify(args: argparse.Namespace) -> int:
     result = replay(events, repo.name)
     repo_files = load_repo_files(repo)
     checks, rows = run_checks(repo_files, result, events, policy)
+    if args.harness == "events":
+        from .chain import check_chains
+        checks["chain"] = check_chains(session_files)
 
     verdict = ("fail" if any(c.get("status") == "fail"
                              for c in checks.values()) else "pass")
@@ -186,11 +189,26 @@ def cmd_redact(args: argparse.Namespace) -> int:
     total = 0
     for sf, evs in loaded:
         dest = out_dir / (sf.stem + ".events.jsonl")
-        write_redacted(evs, args.harness, dest)
+        manifest = write_redacted(evs, args.harness, dest)
         total += len(evs)
-        print(f"{sf.name} -> {dest} ({len(evs)} events)")
+        print(f"{sf.name} -> {dest} ({len(evs)} events, "
+              f"chain {manifest['head'][:12]}...)")
     print(f"redacted {total} events from {len(session_files)} file(s); "
           "verify with --harness events")
+    return 0
+
+
+def cmd_chain(args: argparse.Namespace) -> int:
+    from .chain import anchor_file
+
+    session_files = _collect_session_files(args.sessions)
+    if not session_files:
+        print("no session files found", file=sys.stderr)
+        return 2
+    for sf in session_files:
+        manifest = anchor_file(sf)
+        print(f"{sf.name}: chain head {manifest['head'][:16]}... "
+              f"({manifest['events']} records)")
     return 0
 
 
@@ -238,6 +256,14 @@ def main(argv: list[str] | None = None) -> int:
     x.add_argument("--out", required=True,
                    help="output directory for *.events.jsonl files")
     x.set_defaults(func=cmd_redact)
+
+    c = sub.add_parser("chain",
+                       help="anchor existing *.events.jsonl bundles: write "
+                            "a hash-chain sidecar next to each one so later "
+                            "tampering is caught by verify")
+    c.add_argument("--sessions", nargs="+", required=True,
+                   help="events .jsonl files or directories containing them")
+    c.set_defaults(func=cmd_chain)
 
     args = parser.parse_args(argv)
     return args.func(args)

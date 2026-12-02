@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from .chain import chain_sidecar, write_chain
 from .events import Event, hash_line
 
 
@@ -56,8 +57,12 @@ def redact_events(events: list[Event], source_harness: str) -> list[dict]:
 
 
 def write_redacted(events: list[Event], source_harness: str,
-                   out: Path) -> None:
+                   out: Path) -> dict:
+    """Write the redacted events file plus its hash-chain sidecar.
+
+    Returns the chain manifest (see chain.py)."""
     records = redact_events(events, source_harness)
     with out.open("w", encoding="utf-8") as fh:
         for rec in records:
             fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    return write_chain(records, chain_sidecar(out))

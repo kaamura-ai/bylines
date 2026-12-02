@@ -90,6 +90,23 @@ a line first sighted in an output is still classified *external*, so a
 pasted file still fails — the verdict on a redacted bundle is the verdict
 on the raw transcript.
 
+## Hash-chain anchoring
+
+A redacted bundle is published next to the repo it attests, so nothing
+stopped anyone from editing the bundle afterwards and still passing
+verification. Since v0.4, `bylines redact` also writes a
+`<stem>.chain.json` sidecar: every record is hashed together with the
+hash of the record before it, so any edit, deletion, insertion or
+reorder in the bundle breaks the chain. `bylines verify --harness events`
+recomputes the chain and fails the `chain` check on any mismatch, naming
+the first broken record. Bundles made before 0.4 have no sidecar and
+still verify (the chain check reports `warn`); run `bylines chain
+--sessions ./attestation` to anchor them after the fact.
+
+A chain proves a bundle is unchanged *since redaction*. It does not
+prove the redaction itself was honest — a forger can redact a doctored
+transcript and chain that. See `DESIGN.md` for the full threat model.
+
 ## GitHub Action
 
 Commit a redacted bundle with your repo and verify it in CI:
@@ -131,10 +148,10 @@ unexplained = "fail"   # or "warn"
 
 ## Status
 
-v0.3 — Muse, Claude Code and Codex transcript adapters, replay engine,
-the four checks above, JSON/Markdown reports, redacted bundles
-(`bylines redact`), and a GitHub Action. Transcript hash-chain anchoring
-is on the roadmap (see `DESIGN.md`).
+v0.4 — Muse, Claude Code and Codex transcript adapters, replay engine,
+the five checks (reproduces / in_window / revised / coverage / chain),
+JSON/Markdown reports, redacted bundles (`bylines redact`) with
+hash-chain anchoring, and a GitHub Action (see `DESIGN.md`).
 
 Validated against a production corpus: a real contest submission verified
 by a platform's own (closed) checker reproduces the same verdict under
