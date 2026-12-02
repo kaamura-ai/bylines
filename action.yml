@@ -13,13 +13,13 @@ inputs:
     description: "Path to a bylines policy TOML (optional)"
     required: false
   harness:
-    description: "Transcript harness: muse | claude-code | events"
+    description: "Transcript harness: muse | claude-code | codex | events"
     required: false
     default: "events"
-  ref:
-    description: "bylines git ref to install"
+  version:
+    description: "bylines version to install from PyPI (empty = latest)"
     required: false
-    default: "main"
+    default: "0.4.0"
 outputs:
   report:
     description: "Path to the generated report.json"
@@ -32,7 +32,12 @@ runs:
         python-version: "3.12"
     - name: Install bylines
       shell: bash
-      run: pip install "git+https://github.com/kaamura-ai/bylines@${{ inputs.ref }}"
+      run: |
+        if [ -n "${{ inputs.version }}" ]; then
+          pip install "bylines==${{ inputs.version }}"
+        else
+          pip install bylines
+        fi
     - name: Verify
       id: verify
       shell: bash
