@@ -4,6 +4,28 @@ All notable changes to bylines are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/); versions are the PyPI /
 GitHub Release versions.
 
+## [Unreleased] - v1.0 line
+
+### Added
+
+- Gemini CLI adapter (`--harness gemini`): reads ChatRecordingService
+  JSONL sessions (`~/.gemini/tmp/**/chats/session-*.jsonl`), including
+  the recorder's mutation-log semantics (per-id deduplication,
+  `$set` / `$patch` / `$rewindTo`). Writing tools: `write_file` and
+  `replace` (an empty `old_string` is a creation).
+- Grok Build adapter (`--harness grok`): reads ACP `updates.jsonl`
+  session logs (`~/.grok/sessions/**`), with the `write` /
+  `search_replace` tools taken from a live session's own
+  `tool_definitions.json`.
+- External anchoring: `bylines anchor` writes an anchor record pinning
+  a bundle's chain head outside the bundle (a file to commit or
+  publish); `verify --harness events` gains an `anchor` check that
+  fails when a bundle was re-created and re-chained after anchoring.
+
+Both new adapters are defensive parses of documented formats and have
+not yet been validated against a live write-bearing session; see the
+adapter docstrings for what is verified and what is not.
+
 ## [0.5.0] - 2026-12-02
 
 Proof-side polish: bylines as the author's receipt, not just the

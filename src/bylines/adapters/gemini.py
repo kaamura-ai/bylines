@@ -74,6 +74,15 @@ _EDIT_NAMES = {"replace", "edit", "smart_edit", "str_replace"}
 _OK_STATUSES = {"success", "succeeded", "ok", "completed", "complete"}
 _BAD_STATUSES = {"error", "failed", "failure", "cancelled", "canceled",
                  "aborted", "rejected"}
+# A call in one of these states has not (yet) produced its effect:
+# an "awaiting_approval" write never touched the file, and an
+# "executing" one may or may not have.  Neither may be replayed as
+# applied (audit F3).
+_NONTERMINAL_STATUSES = {"awaiting_approval", "awaitingapproval",
+                         "executing", "pending", "in_progress",
+                         "in-progress", "running", "queued",
+                         "scheduled", "validating", "confirming",
+                         "awaiting", "started", "working"}
 
 
 def _as_dict(value) -> dict | None:
@@ -179,9 +188,15 @@ def _call_ok(call: dict) -> bool:
         s = status.strip().lower()
         if s in _OK_STATUSES:
             return not _result_failed(call.get("result"))
-        if s in _BAD_STATUSES:
+        if s in _BAD_STATUSES or s in _NONTERMINAL_STATUSES:
             return False
-    return not _result_failed(call.get("result"))
+        # Unknown status vocabulary: fall through to the result.
+    result = call.get("result")
+    if result is None:
+        # No terminal status and no result: the call's effect is
+        # unconfirmed, so it must not be replayed as applied (F3).
+        return False
+    return not _result_failed(result)
 
 
 def _first(args: dict, *keys: str):
@@ -215,10 +230,12 @@ def _emit_tool_call(call: dict, name: str, args: dict, ok: bool, ts,
                                     kind="write", path=str(fpath),
                                     content=str(new), ok=ok))
             else:
+                extra = {"replace_all": True} \
+                    if args.get("allow_multiple") else {}
                 events.append(Event(ts=ts, session_id=session_id,
                                     kind="edit", path=str(fpath),
                                     old=str(old), new=str(new or ""),
-                                    ok=ok))
+                                    ok=ok, extra=extra))
             made = True
 
     result_text = _result_text(call.get("result"))
@@ -292,8 +309,10 @@ def _collect_messages(records: list[dict]) -> tuple[dict, dict]:
                 keys = list(messages)
                 for key in keys[keys.index(target):]:
                     del messages[key]
-            else:
-                messages.clear()
+            # An unknown target drops nothing: clearing everything
+            # would diverge from the recorder's contract ("drops
+            # that message and everything after it") and only ever
+            # manufactures wrong-FAILs (audit F9).
         elif isinstance(rec.get("$patch"), dict):
             apply_patch(rec["$patch"])
         elif isinstance(rec.get("id"), str) and "$set" not in rec:
@@ -352,9 +371,13 @@ def load_file(path: str | Path) -> list[Event]:
     session_id = str(metadata.get("sessionId") or path.stem)
     session_start = _parse_ts(metadata.get("startTime"), None)
 
-    # Pass 1: functionResponse id -> failed, for content-part calls
-    # whose success is only visible in the following user message.
-    response_failed: dict[str, bool] = {}
+    # Pass 1: functionResponse id/name -> queue of outcomes, for
+    # content-part calls whose success is only visible in the
+    # following user message.  Outcomes are queued in file order and
+    # consumed in call order: keying by name with last-wins would let
+    # a later call's success resurrect an earlier failed call of the
+    # same tool (audit F4).
+    response_failed: dict[str, list[bool]] = {}
     for msg in messages.values():
         content = msg.get("content")
         if not isinstance(content, list):
@@ -369,7 +392,8 @@ def load_file(path: str | Path) -> list[Event]:
                     response.get("error"))
                 for key in (fr.get("id"), fr.get("name")):
                     if key:
-                        response_failed[str(key)] = failed
+                        response_failed.setdefault(str(key),
+                                                   []).append(failed)
 
     # Pass 2: emit events in conversation order.
     events: list[Event] = []
@@ -434,8 +458,14 @@ def load_file(path: str | Path) -> list[Event]:
                 name = str(fc.get("name") or "")
                 args = _as_dict(fc.get("args")) or \
                     _as_dict(fc.get("arguments")) or {}
-                ok = not (response_failed.get(str(fc.get("id")), False) or
-                          response_failed.get(name, False))
+                ok = True
+                queue = None
+                if fc.get("id") and response_failed.get(str(fc["id"])):
+                    queue = response_failed[str(fc["id"])]
+                elif response_failed.get(name):
+                    queue = response_failed[name]
+                if queue:
+                    ok = not queue.pop(0)
                 emitted = _emit_tool_call(
                     fc, name, args, ok, ts, session_id, events,
                     sighted_ids) or emitted

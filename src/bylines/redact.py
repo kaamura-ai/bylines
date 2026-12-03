@@ -35,6 +35,8 @@ def event_to_record(ev: Event) -> dict:
     elif ev.kind == "edit":
         rec.update({"path": ev.path, "old": ev.old, "new": ev.new,
                     "ok": ev.ok})
+        if ev.extra.get("replace_all"):
+            rec["replace_all"] = True
     elif ev.kind == "visible":
         if ev.line_hashes is not None:
             rec["line_hashes"] = list(ev.line_hashes)

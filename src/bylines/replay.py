@@ -113,7 +113,12 @@ def replay(events: list[Event], repo_name: str) -> ReplayResult:
                 result.warnings.append(
                     f"edit old_text not found, skipped: {rel}")
                 continue
-            result.states[rel] = current.replace(ev.old, ev.new or "", 1)
+            if ev.extra.get("replace_all"):
+                result.states[rel] = current.replace(ev.old,
+                                                     ev.new or "")
+            else:
+                result.states[rel] = current.replace(ev.old,
+                                                     ev.new or "", 1)
             result.ops[rel] = result.ops.get(rel, 0) + 1
 
     return result

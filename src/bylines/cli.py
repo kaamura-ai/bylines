@@ -75,6 +75,12 @@ def cmd_verify(args: argparse.Namespace) -> int:
     if adapter is None:
         print(f"unknown harness: {args.harness}", file=sys.stderr)
         return 2
+    if getattr(args, "anchor_file", None) and args.harness != "events":
+        # --anchor-file only has meaning for redacted bundles; saying
+        # so beats silently ignoring the verifier's evidence (F11).
+        print("--anchor-file applies only to --harness events",
+              file=sys.stderr)
+        return 2
 
     session_files = _collect_session_files(args.sessions)
     if not session_files:
@@ -225,7 +231,11 @@ def cmd_chain(args: argparse.Namespace) -> int:
         print("no session files found", file=sys.stderr)
         return 2
     for sf in session_files:
-        manifest = anchor_file(sf)
+        try:
+            manifest = anchor_file(sf)
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
         print(f"{sf.name}: chain head {manifest['head'][:16]}... "
               f"({manifest['events']} records)")
     return 0
@@ -239,7 +249,11 @@ def cmd_anchor(args: argparse.Namespace) -> int:
         print("no session files found", file=sys.stderr)
         return 2
     for sf in session_files:
-        manifest = write_anchor(sf)
+        try:
+            manifest = write_anchor(sf)
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
         print(f"{sf.name}: anchor head {manifest['head'][:16]}... "
               f"({manifest['events']} records) -> "
               f"{Path(manifest['bundle']).stem}.anchor.json")

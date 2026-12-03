@@ -58,19 +58,43 @@ from ..events import Event, parse_ts
 
 _WRITE_TOOLS = {"write", "create_file", "write_file"}
 _EDIT_TOOLS = {"search_replace", "edit", "edit_file", "replace"}
+_SUCCESS_STATUSES = {"completed", "complete", "success", "succeeded",
+                     "ok", "done"}
 
 
 def _epoch_dt(rec: dict, update: dict) -> datetime | None:
+    """Convert an epoch timestamp, rejecting absurd values (F5).
+
+    Session files are untrusted input: an out-of-range value must
+    skip the record, not raise out of load_file (which would abort
+    the whole verify) or silently remap to a distant year.
+    """
+    def conv(value: float, scale: float) -> datetime | None:
+        try:
+            dt = datetime.fromtimestamp(value / scale,
+                                        tz=timezone.utc)
+        except (ValueError, OverflowError, OSError):
+            return None
+        if dt.year < 2000 or dt.year > 2100:
+            return None
+        return dt
+
     us = rec.get("timestamp_us")
     if isinstance(us, (int, float)) and us:
-        return datetime.fromtimestamp(us / 1_000_000, tz=timezone.utc)
+        r = conv(us, 1_000_000)
+        if r is not None:
+            return r
     ts = rec.get("timestamp")
     if isinstance(ts, (int, float)) and ts:
-        return datetime.fromtimestamp(ts, tz=timezone.utc)
-    meta = (rec.get("params") or {}).get("_meta") or {}
-    ms = meta.get("agentTimestampMs")
-    if isinstance(ms, (int, float)) and ms:
-        return datetime.fromtimestamp(ms / 1000, tz=timezone.utc)
+        r = conv(ts, 1)
+        if r is not None:
+            return r
+    params = rec.get("params")
+    meta = params.get("_meta") if isinstance(params, dict) else None
+    if isinstance(meta, dict):
+        ms = meta.get("agentTimestampMs")
+        if isinstance(ms, (int, float)) and ms:
+            return conv(ms, 1000)
     return None
 
 
@@ -120,10 +144,15 @@ def _output_text(raw) -> str:
     return ""
 
 
-def _emit_tool_call(update: dict, ts, session_id: str, failed: set[str],
+def _emit_tool_call(update: dict, ts, session_id: str,
+                    outcomes: dict[str, bool],
                     events: list[Event]) -> bool:
     call_id = str(update.get("toolCallId") or "")
-    ok = call_id not in failed
+    ok = outcomes.get(call_id)
+    if ok is None:
+        # No tool_call_update at all: only a terminal success status
+        # on the call record itself confirms the call was applied.
+        ok = str(update.get("status") or "").lower() in _SUCCESS_STATUSES
     kind = str(update.get("kind") or "").lower()
     args = _as_args(update.get("rawInput"))
     name = ""
@@ -176,10 +205,12 @@ def _emit_tool_call(update: dict, ts, session_id: str, failed: set[str],
         new = args.get("new_string", args.get("new_text"))
         if old is not None and (name in _EDIT_TOOLS or name == ""
                                 or kind == "edit"):
+            extra = {"replace_all": True} \
+                if args.get("replace_all") else {}
             events.append(Event(
                 ts=ts, session_id=session_id, kind="edit",
                 path=str(fpath), old=str(old),
-                new=str(new or ""), ok=ok))
+                new=str(new or ""), ok=ok, extra=extra))
             return True
         if args.get("content") is not None and name not in _EDIT_TOOLS:
             events.append(Event(
@@ -204,21 +235,33 @@ def _load_updates(path: Path) -> list[Event]:
                 records.append(rec)
 
     session_id = path.parent.name
-    # Pass 1: toolCallId -> failure, from tool_call_update records.
-    failed: set[str] = set()
+    # Pass 1: toolCallId -> confirmed success, from tool_call_update
+    # records (in file order; the last update for a call wins, since
+    # ACP streams in_progress updates before the terminal one).  A
+    # write/edit call with no confirming update is NOT applied: the
+    # tool_call record alone only proves the call started, and a
+    # session that ends mid-call leaves exactly that shape (F6).
+    outcomes: dict[str, bool] = {}
     for rec in records:
-        update = (rec.get("params") or {}).get("update") or {}
+        params = rec.get("params")
+        if not isinstance(params, dict):
+            continue
+        update = params.get("update")
+        if not isinstance(update, dict):
+            continue
         if update.get("sessionUpdate") == "tool_call_update":
-            if str(update.get("status") or "").lower() in (
-                    "failed", "error", "cancelled", "canceled"):
-                failed.add(str(update.get("toolCallId") or ""))
+            status = str(update.get("status") or "").lower()
+            outcomes[str(update.get("toolCallId") or "")] = \
+                status in _SUCCESS_STATUSES
 
     events: list[Event] = []
     for rec in records:
-        params = rec.get("params") or {}
+        params = rec.get("params")
+        if not isinstance(params, dict):
+            continue
         if params.get("sessionId"):
             session_id = str(params["sessionId"])
-        update = params.get("update") or {}
+        update = params.get("update")
         if not isinstance(update, dict):
             continue
         ts = _epoch_dt(rec, update)
@@ -227,7 +270,7 @@ def _load_updates(path: Path) -> list[Event]:
         su = update.get("sessionUpdate")
         emitted = False
         if su == "tool_call":
-            emitted = _emit_tool_call(update, ts, session_id, failed,
+            emitted = _emit_tool_call(update, ts, session_id, outcomes,
                                       events)
         elif su == "tool_call_update":
             text = _output_text(update.get("rawOutput")) \

@@ -13,7 +13,7 @@ inputs:
     description: "Path to a bylines policy TOML (optional)"
     required: false
   harness:
-    description: "Transcript harness: muse | claude-code | codex | events"
+    description: "Transcript harness: muse | claude-code | codex | gemini | grok | events"
     required: false
     default: "events"
   version:

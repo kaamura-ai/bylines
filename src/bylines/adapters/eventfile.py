@@ -42,5 +42,7 @@ def load_file(path: str | Path) -> list[Event]:
                 text=rec.get("text"),
                 ok=bool(rec.get("ok", True)),
                 line_hashes=tuple(hashes) if hashes else None,
+                extra={"replace_all": True} if rec.get("replace_all")
+                else {},
             ))
     return events
