@@ -83,6 +83,35 @@ def test_write_and_line_range_edit_end_to_end(tmp_path):
     assert json.loads(out.read_text())["verdict"] == "pass"
 
 
+def test_live_1520_write_file_and_edit_file_shapes(tmp_path):
+    # Validated against a real agy 1.5.20 session on 2026-12-04:
+    # write_file carries {Path, Content}; the edit tool is edit_file
+    # with {Path, Target (old), Replacement (new)} - a string replace,
+    # not a line range.
+    hello = "/tmp/demo/hello.txt"
+    steps = [
+        _step(0, "2026-12-04T01:10:00Z", source="USER_EXPLICIT",
+              typ="USER_INPUT", content="make hello.txt"),
+        _step(1, "2026-12-04T01:10:05Z", calls=[{
+            "name": "write_file",
+            "args": {"Path": hello,
+                     "Content": "first line\nsecond line\nthird line\n"}}]),
+        _step(3, "2026-12-04T01:10:20Z", calls=[{
+            "name": "edit_file",
+            "args": {"Path": hello, "Target": "second line",
+                     "Replacement": "SECOND LINE"}}]),
+    ]
+    f = _session(tmp_path, steps)
+    events = antigravity.load_file(f)
+    writes = [e for e in events if e.kind == "write"]
+    edits = [e for e in events if e.kind == "edit"]
+    assert len(writes) == 1 and writes[0].path == hello
+    assert writes[0].content == "first line\nsecond line\nthird line\n"
+    assert len(edits) == 1 and edits[0].path == hello
+    assert edits[0].old == "second line"
+    assert edits[0].new == "SECOND LINE"
+
+
 def test_edit_to_never_written_file_is_sighted_not_applied(tmp_path):
     steps = [
         _step(1, "2026-12-02T10:00:00Z", calls=[{

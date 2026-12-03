@@ -30,21 +30,26 @@ not carry it.  ``PLANNER_RESPONSE`` records carry ``tool_calls``:
 Argument values may be double-encoded JSON strings (a path arrives
 as ``"\\"/abs/path\\""``); they are decoded one level when possible.
 
-The edit tools are ``replace_file_content`` /
-``multi_replace_file_content`` with line-range arguments
-(``StartLine`` / ``EndLine`` / ``ReplacementContent``) - NOT
-old/new strings.  To replay them, this adapter tracks the content
-of files written earlier in the same session and synthesizes the
-replaced segment as the edit's ``old``.  An edit to a file the
-session never wrote cannot be expressed as an edit event; its
-replacement text is sighted as visible (external) instead, which
-understates authorship - the safe direction.
+Two edit shapes are handled.  ``replace_file_content`` /
+``multi_replace_file_content`` take line-range arguments
+(``StartLine`` / ``EndLine`` / ``ReplacementContent``); to replay
+them, this adapter tracks the content of files written earlier in
+the same session and synthesizes the replaced segment as the
+edit's ``old`` (an edit to a file the session never wrote is
+sighted as visible instead, understating authorship - the safe
+direction).  ``edit_file`` takes string-replace arguments
+(``Target`` / ``Replacement``).
+
+Live validation (2026-12-04, agy 1.5.20, print mode): a real
+session's ``write_file`` call carries ``{Path, Content}`` and its
+edit is ``edit_file`` with ``{Path, Target, Replacement}``; the
+adapter reproduces the resulting file exactly.  The line-range
+``replace_file_content`` shape above remains unvalidated.
 
 Calls and results have no shared id: results arrive as later steps
 (``CODE_ACTION``) correlated by position.  A call counts as applied
-unless the next step carries an error.  This is the weakest success
-signal of any adapter here, and one more reason the adapter stays
-provisional until a live 1.5.x transcript is diffed against it.
+unless the next step carries an error - the weakest success signal
+of any adapter here.
 """
 
 from __future__ import annotations
@@ -204,10 +209,11 @@ def _emit_call(call: dict, ok: bool, ts, session_id: str,
     name = str(call.get("name") or "")
     args = _args(call)
     fpath = _first(args, "TargetFile", "targetFile", "file_path",
-                   "path", "FilePath")
+                   "path", "FilePath", "Path")
 
     if name in _WRITE_NAMES:
-        content = _first(args, "CodeContent", "codeContent", "content")
+        content = _first(args, "CodeContent", "codeContent", "content",
+                         "Content")
         if fpath and content is not None:
             events.append(Event(ts=ts, session_id=session_id,
                                 kind="write", path=str(fpath),
@@ -234,9 +240,9 @@ def _emit_call(call: dict, ok: bool, ts, session_id: str,
 
     if name in _EDIT_TEXT_NAMES:
         old = _first(args, "old_string", "old_text", "OldString",
-                     "old")
+                     "old", "Target")
         new = _first(args, "new_string", "new_text", "NewString",
-                     "new", "ReplacementContent")
+                     "new", "ReplacementContent", "Replacement")
         if fpath and old is not None:
             events.append(Event(ts=ts, session_id=session_id,
                                 kind="edit", path=str(fpath),

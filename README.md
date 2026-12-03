@@ -115,11 +115,14 @@ including `apply_patch` writes), `gemini` (Gemini CLI
 `~/.gemini/tmp/**/chats/session-*.jsonl`), `grok` (Grok Build
 `~/.grok/sessions/**/updates.jsonl`), `antigravity` (Antigravity CLI
 `~/.gemini/antigravity-cli/brain/**/.system_generated/logs/transcript_full.jsonl`),
-or `events` (redacted bylines bundles, below). The `gemini`, `grok`
-and `antigravity` adapters are new in the v1.0 line and have not yet
-been validated against a live write-bearing session; their parsers
-are defensive and their fixtures pin the documented formats (see
-the adapter docstrings).
+or `events` (redacted bylines bundles, below). The `gemini` and
+`grok` adapters are new in the v1.0 line and have not yet been
+validated against a live write-bearing session; their parsers are
+defensive and their fixtures pin the documented formats (see the
+adapter docstrings). The `antigravity` adapter was validated
+against a live Antigravity CLI 1.5.20 session on 2026-12-04 for
+its `write_file` / `edit_file` shapes; the line-range
+`replace_file_content` shape remains unvalidated.
 
 ## Redacted bundles and hash chains
 
