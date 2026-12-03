@@ -31,9 +31,10 @@ GitHub Release versions.
   publish); `verify --harness events` gains an `anchor` check that
   fails when a bundle was re-created and re-chained after anchoring.
 
-Of the new adapters, Antigravity was validated against a live
-session on 2026-12-04; Grok still awaits a live write-bearing
-session (quota). The Gemini adapter ships provisional: Google
+Of the new adapters, Antigravity and Grok were validated against
+live sessions on 2026-12-04 (Grok for its search_replace shapes;
+its write tool remains unobserved). The Gemini adapter ships
+provisional: Google
 retired Gemini CLI for individual accounts on 2026-06-18, so live
 capture now requires an enterprise licence or a paid API key.
 See the adapter docstrings for what is verified and what is not.

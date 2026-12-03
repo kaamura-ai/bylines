@@ -31,16 +31,22 @@ Format notes (established from first-party local evidence, Grok Build
     reads, shell work is not a writing channel - its output is sighted
     as external and files created through the shell do not count as
     authored.
-  - Tool-call argument carriage for *local* tools is the one part not
-    yet observed in a live write-bearing session (the local sample
-    sessions only contain backend x_search calls, whose rawInput is a
-    variant stub, and a capture attempt on 2026-12-03 hit Grok Build's
-    exhausted usage balance, 402).  Extraction is therefore defensive:
-    arguments are searched in rawInput (dict or JSON string, possibly
-    nested), in ACP diff content entries ({type: "diff", path,
-    oldText, newText} - a null oldText is a creation), and in
-    locations[].  A real write-bearing session must be diffed against
-    this adapter before the harness is called verified; see ROADMAP.
+  - Live validation (2026-12-04, write-bearing session, model
+    grok-4.7): for local tools the arguments ride in rawInput on
+    the tool_call itself as a plain dict, and the tool name is the
+    tool_call's title (also in _meta["x.ai/tool"]["name"]).  The
+    ACP diff content ({type: "diff", path, oldText, newText})
+    arrives on tool_call_update records, whose rawInput is
+    variant-wrapped ({"variant": "SearchReplace", ...,
+    "replace_all": ...}).  Grok created the file through
+    search_replace with an empty old_string - not through write -
+    so an empty old_string (or an empty oldText in a diff) is
+    replayed as a write, mirroring the Gemini adapter: as an edit
+    it would be dropped by replay as a change to a never-written
+    file, losing the file and every later edit to it.  The write
+    tool's own live shape remains unobserved; extraction stays
+    defensive (rawInput dict or JSON string, possibly nested, diff
+    entries, locations[]).
 
 Sighting rules mirror the other adapters: tool outputs are visible
 (external); chat text rides on meta events only; reasoning is never
@@ -162,6 +168,13 @@ def _emit_tool_call(update: dict, ts, session_id: str,
         raw_out_name = update.get("name")
         if isinstance(raw_out_name, str):
             name = raw_out_name
+    if not name:
+        # Live builds put the tool name in the tool_call's title
+        # (e.g. "search_replace"); update records use the title as a
+        # label instead, but those never reach this function.
+        title = update.get("title")
+        if isinstance(title, str) and title in _WRITE_TOOLS | _EDIT_TOOLS:
+            name = title
 
     fpath = None
     if args:
@@ -184,7 +197,10 @@ def _emit_tool_call(update: dict, ts, session_id: str,
             old, new = entry.get("oldText"), entry.get("newText")
             if not dpath or new is None:
                 continue
-            if old is None:
+            if old is None or (old == "" and new):
+                # A null oldText is a creation; so is an empty one
+                # (search_replace with an empty old_string creates
+                # the file - live session, 2026-12-04).
                 events.append(Event(
                     ts=ts, session_id=session_id, kind="write",
                     path=str(dpath), content=str(new), ok=ok))
@@ -205,6 +221,17 @@ def _emit_tool_call(update: dict, ts, session_id: str,
         new = args.get("new_string", args.get("new_text"))
         if old is not None and (name in _EDIT_TOOLS or name == ""
                                 or kind == "edit"):
+            if old == "" and new:
+                # search_replace with an empty old_string creates
+                # the file (the tool itself reports "has been
+                # created"); replayed as an edit it would be
+                # skipped as a change to a never-written file,
+                # losing the file and every later edit to it
+                # (live session, 2026-12-04).
+                events.append(Event(
+                    ts=ts, session_id=session_id, kind="write",
+                    path=str(fpath), content=str(new), ok=ok))
+                return True
             extra = {"replace_all": True} \
                 if args.get("replace_all") else {}
             events.append(Event(

@@ -3,9 +3,10 @@
 The fixture envelope (method session/update, toolCallId, rawInput /
 rawOutput, epoch timestamps) is taken from real local sessions; the
 write / search_replace argument shapes are taken from the session's
-own tool_definitions.json.  A live write-bearing session has not yet
-been captured (usage balance exhausted on the capture attempt), so
-these tests pin the adapter's contract, not a live recording.
+own tool_definitions.json.  A live write-bearing session was captured
+on 2026-12-04 (see test_grok_live_search_replace_creation_and_edit):
+Grok created the file through search_replace with an empty
+old_string, which the adapter replays as a write.
 """
 
 import json
@@ -14,6 +15,7 @@ from pathlib import Path
 
 from bylines.adapters import grok
 from bylines.cli import main
+from bylines.replay import replay
 
 POLICY = """
 [window]
@@ -157,3 +159,59 @@ def test_grok_diff_content_and_dispatch(tmp_path):
     other = tmp_path / "chat_history.jsonl"
     other.write_text('{"type": "user", "content": "hi"}\n')
     assert grok.load_file(other) == []
+
+
+def test_grok_live_search_replace_creation_and_edit(tmp_path):
+    # Live shapes captured 2026-12-04 (Grok Build, model grok-4.7):
+    # the tool_call carries a plain rawInput and the tool name as its
+    # title; the ACP diff rides on tool_call_update records, whose
+    # rawInput is variant-wrapped.  The file was created by
+    # search_replace with an empty old_string, not by `write`.
+    def call(iso, cid, raw):
+        return _upd(iso, {"sessionUpdate": "tool_call",
+                          "toolCallId": cid, "title": "search_replace",
+                          "rawInput": raw})
+
+    def upd(iso, cid, old, new, status=None):
+        u = {"sessionUpdate": "tool_call_update", "toolCallId": cid,
+             "kind": "edit",
+             "content": [{"type": "diff",
+                          "path": "/tmp/grok-test/hello.txt",
+                          "oldText": old, "newText": new}],
+             "rawInput": {"variant": "SearchReplace",
+                          "file_path": "/tmp/grok-test/hello.txt",
+                          "old_string": old, "new_string": new,
+                          "replace_all": False}}
+        if status:
+            u["status"] = status
+        return _upd(iso, u)
+
+    rows = [
+        call("2026-12-03T23:42:55+00:00", "c1",
+             {"file_path": "/tmp/grok-test/hello.txt", "old_string": "",
+              "new_string": "Hello\nWorld\nfrom Grok\n"}),
+        upd("2026-12-03T23:42:55+00:00", "c1", "",
+            "Hello\nWorld\nfrom Grok\n"),
+        upd("2026-12-03T23:42:57+00:00", "c1", "",
+            "Hello\nWorld\nfrom Grok\n", "completed"),
+        call("2026-12-03T23:42:57+00:00", "c2",
+             {"file_path": "/tmp/grok-test/hello.txt",
+              "old_string": "World", "new_string": "Brave New World"}),
+        upd("2026-12-03T23:42:57+00:00", "c2", "World",
+            "Brave New World"),
+        upd("2026-12-03T23:42:59+00:00", "c2", "World",
+            "Brave New World", "completed"),
+    ]
+    f = _write_session(tmp_path, rows)
+    events = grok.load_file(f)
+    writes = [e for e in events if e.kind == "write"]
+    edits = [e for e in events if e.kind == "edit"]
+    assert len(writes) == 1
+    assert writes[0].path == "/tmp/grok-test/hello.txt"
+    assert writes[0].content == "Hello\nWorld\nfrom Grok\n"
+    assert len(edits) == 1
+    assert edits[0].old == "World" and edits[0].new == "Brave New World"
+    result = replay(events, "grok-test")
+    assert result.states == {
+        "hello.txt": "Hello\nBrave New World\nfrom Grok\n"}
+    assert result.warnings == []

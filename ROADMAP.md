@@ -37,8 +37,9 @@ what the adapter faithfully captures.
   live-validated 2026-12-04; Gemini ships provisional in v1.0 —
   Google retired the individual Gemini CLI client on 2026-06-18, so
   live capture requires an enterprise licence or a paid API key)
-- [x] xAI — Grok Build (adapter built; live-session validation
-  pending)
+- [x] xAI — Grok Build (adapter built; live-validated 2026-12-04
+  for the search_replace shapes, including creation via an empty
+  old_string; the write tool's live shape remains unobserved)
 - Any other harness can still be verified through the redacted
   `events` format; native adapters follow demand and format
   stability.
