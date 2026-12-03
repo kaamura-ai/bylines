@@ -1,0 +1,13 @@
+[window]
+opens  = "2026-12-03T00:00:00Z"
+closes = "2026-12-04T00:00:00Z"
+
+[counted]
+include = ["**/*.py"]
+
+[revised]
+min_files = 1
+min_ops   = 2
+
+[coverage]
+unexplained = "fail"
