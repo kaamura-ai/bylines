@@ -1,0 +1,21 @@
+name: bylines verify (dogfood)
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the PR-comment fixture with the local Action
+        uses: ./
+        with:
+          sessions: examples/pr-comment/bundle
+          repo: examples/pr-comment/sample
+          policy: examples/pr-comment/policy.toml
+          harness: events
