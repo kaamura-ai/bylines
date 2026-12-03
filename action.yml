@@ -19,7 +19,7 @@ inputs:
   version:
     description: "bylines version to install from PyPI (empty = latest)"
     required: false
-    default: "0.5.0"
+    default: "1.0.0"
   comment:
     description: "On pull_request events, post (or update) a PR comment with the verdict summary from the Markdown report"
     required: false

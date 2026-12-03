@@ -188,7 +188,7 @@ Commit a redacted bundle with your repo and verify it in CI:
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: kaamura-ai/bylines@v0.5.0
+- uses: kaamura-ai/bylines@v1.0.0
   with:
     sessions: ./attestation
     harness: events
