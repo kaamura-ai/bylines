@@ -96,6 +96,20 @@ def test_edit_to_never_written_file_is_sighted_not_applied(tmp_path):
     assert any("brand new" in (e.text or "") for e in visible)
 
 
+def test_malformed_step_index_never_crashes(tmp_path):
+    # Found by the 2026-12-04 fuzz pass: a mixed-type sort key
+    # crashed load_file when step_index was a string or a list.
+    steps = [
+        {"step_index": "abc", "source": "MODEL", "type": "X",
+         "created_at": "2026-12-02T10:00:00Z"},
+        {"step_index": [1, 2], "source": "MODEL", "type": "X",
+         "created_at": "2026-12-02T10:00:01Z"},
+        _step(1, "2026-12-02T10:00:02Z", calls=[_write_call(V1)]),
+    ]
+    events = antigravity.load_file(_session(tmp_path, steps))
+    assert [e for e in events if e.kind == "write"]
+
+
 def test_error_on_next_step_marks_call_not_ok(tmp_path):
     steps = [
         _step(1, "2026-12-02T10:00:00Z", calls=[_write_call(V1)]),

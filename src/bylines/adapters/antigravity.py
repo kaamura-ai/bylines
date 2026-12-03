@@ -140,11 +140,16 @@ def load_file(path: str | Path) -> list[Event]:
                 continue
             if isinstance(rec, dict):
                 records.append(rec)
-    # File order is not step order; sort by step_index (stable for
-    # records that lack one - they keep their relative order last).
-    records.sort(key=lambda r: (not isinstance(r.get("step_index"),
-                                               int),
-                                r.get("step_index") or 0))
+    # File order is not step order; sort by step_index.  Records
+    # whose step_index is missing or not an integer go last, in
+    # their original relative order (the sort is stable).  The key
+    # is always an (int, int) pair - a mixed-type key crashes the
+    # sort on malformed input, as the fuzz pass showed.
+    def _step_key(rec: dict) -> tuple[int, int]:
+        idx = _as_int(rec.get("step_index"))
+        return (0, idx) if idx is not None else (1, 0)
+
+    records.sort(key=_step_key)
 
     # Session id: brain/<uuid>/... - the uuid is the ancestor named
     # like a directory directly under "brain", else the file stem.
