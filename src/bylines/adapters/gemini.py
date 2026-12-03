@@ -60,6 +60,15 @@ parsers, but the recorder normally lifts calls into "toolCalls");
 alternate argument spellings (path / filePath / old_text / new_text
 and friends, accepted as in the Claude Code adapter); the
 "resultDisplay" fallback string some versions put on a tool call.
+
+Validation status: NOT validated against a live write-bearing
+session. Google retired Gemini CLI for individual accounts on
+2026-06-18 ("Login with Google" no longer works for the CLI), so
+sessions can now only be produced under an enterprise Code Assist
+licence or a paid Gemini API key. By decision on 2026-12-04 this
+adapter ships provisional in v1.0 rather than chase a paid capture;
+for individuals, Google's successor Antigravity CLI is the
+live-validated Google harness.
 """
 
 from __future__ import annotations

@@ -33,8 +33,10 @@ what the adapter faithfully captures.
 - [x] OpenAI — Codex
 - [x] Anthropic — Claude Code
 - [x] Meta — Muse
-- [x] Google — Gemini CLI / Antigravity (adapters built; live-session
-  validation pending for both)
+- [x] Google — Gemini CLI / Antigravity (adapters built; Antigravity
+  live-validated 2026-12-04; Gemini ships provisional in v1.0 —
+  Google retired the individual Gemini CLI client on 2026-06-18, so
+  live capture requires an enterprise licence or a paid API key)
 - [x] xAI — Grok Build (adapter built; live-session validation
   pending)
 - Any other harness can still be verified through the redacted
