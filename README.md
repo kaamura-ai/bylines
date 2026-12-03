@@ -113,11 +113,13 @@ the default), `claude-code` (`~/.claude/projects/**/*.jsonl`, subagent
 transcripts included), `codex` (`~/.codex/sessions/**/rollout-*.jsonl`,
 including `apply_patch` writes), `gemini` (Gemini CLI
 `~/.gemini/tmp/**/chats/session-*.jsonl`), `grok` (Grok Build
-`~/.grok/sessions/**/updates.jsonl`), or `events` (redacted bylines
-bundles, below). The `gemini` and `grok` adapters are new in the v1.0
-line and have not yet been validated against a live write-bearing
-session; their parsers are defensive and their fixtures pin the
-documented formats (see the adapter docstrings).
+`~/.grok/sessions/**/updates.jsonl`), `antigravity` (Antigravity CLI
+`~/.gemini/antigravity-cli/brain/**/.system_generated/logs/transcript_full.jsonl`),
+or `events` (redacted bylines bundles, below). The `gemini`, `grok`
+and `antigravity` adapters are new in the v1.0 line and have not yet
+been validated against a live write-bearing session; their parsers
+are defensive and their fixtures pin the documented formats (see
+the adapter docstrings).
 
 ## Redacted bundles and hash chains
 

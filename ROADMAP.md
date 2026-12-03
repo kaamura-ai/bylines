@@ -33,8 +33,10 @@ what the adapter faithfully captures.
 - [x] OpenAI — Codex
 - [x] Anthropic — Claude Code
 - [x] Meta — Muse
-- [ ] Google — Gemini CLI / Antigravity
-- [ ] xAI — Grok Build
+- [x] Google — Gemini CLI / Antigravity (adapters built; live-session
+  validation pending for both)
+- [x] xAI — Grok Build (adapter built; live-session validation
+  pending)
 - Any other harness can still be verified through the redacted
   `events` format; native adapters follow demand and format
   stability.

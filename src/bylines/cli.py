@@ -29,6 +29,15 @@ def _collect_session_files(paths: list[str]) -> list[Path]:
             files.append(p)
         else:
             raise SystemExit(f"sessions path not found: {raw}")
+    # Antigravity writes a condensed transcript.jsonl next to the
+    # complete transcript_full.jsonl; collecting both would double
+    # every event.  The full file wins wherever both exist.
+    full_dirs = {f.parent for f in files
+                 if f.name == "transcript_full.jsonl"}
+    if full_dirs:
+        files = [f for f in files
+                 if not (f.name == "transcript.jsonl"
+                         and f.parent in full_dirs)]
     return files
 
 

@@ -34,7 +34,7 @@ repo @ commit ──────────────────────
 ### 正規化イベントスキーマ
 
 ```json
-{ "ts": "ISO-8601", "session_id": "...", "harness": "muse|claude-code|codex|gemini|grok|events",
+{ "ts": "ISO-8601", "session_id": "...", "harness": "muse|claude-code|codex|gemini|grok|antigravity|events",
   "kind": "tool_call|usage", "tool": "write|edit|...",
   "path": "src/main.py", "op": "write|edit",
   "content": "...", "old": "...", "new": "...",

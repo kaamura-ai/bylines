@@ -17,6 +17,15 @@ GitHub Release versions.
   session logs (`~/.grok/sessions/**`), with the `write` /
   `search_replace` tools taken from a live session's own
   `tool_definitions.json`.
+- Antigravity CLI adapter (`--harness antigravity`): reads the
+  plaintext `transcript_full.jsonl` step log
+  (`~/.gemini/antigravity-cli/brain/**/.system_generated/logs/`),
+  ordered by `step_index`, with double-encoded tool arguments
+  decoded. `write_to_file` / `write_file` carry full file content;
+  `replace_file_content` edits are line-range addressed and are
+  converted to edit events against the session's own tracked file
+  state. The condensed `transcript.jsonl` is ignored when the full
+  transcript sits next to it.
 - External anchoring: `bylines anchor` writes an anchor record pinning
   a bundle's chain head outside the bundle (a file to commit or
   publish); `verify --harness events` gains an `anchor` check that
