@@ -1,0 +1,8 @@
+{"bylines_events": 1, "redacted": true, "source_harness": "muse"}
+{"ts": "2026-12-03T12:00:00+00:00", "session_id": "pr-comment-fixture", "kind": "meta"}
+{"ts": "2026-12-03T12:01:00+00:00", "session_id": "pr-comment-fixture", "kind": "write", "path": "/home/dev/sample/hello.py", "content": "def greet():\n    return 'hello'\n", "mode": "overwrite", "ok": true}
+{"ts": "2026-12-03T12:01:05+00:00", "session_id": "pr-comment-fixture", "kind": "visible", "line_hashes": ["ccc0e8da6b80e08e80d75a89afe11e8f2d5cd0f29a10f782104ca5f2648e8903"]}
+{"ts": "2026-12-03T12:02:00+00:00", "session_id": "pr-comment-fixture", "kind": "edit", "path": "/home/dev/sample/hello.py", "old": "    return 'hello'", "new": "    return 'hello, bylines'", "ok": true}
+{"ts": "2026-12-03T12:02:05+00:00", "session_id": "pr-comment-fixture", "kind": "visible", "line_hashes": ["1fb9f4097256db2d7b1e13aff79cee44339891a31c556b9cf6093885773b3618"]}
+{"ts": "2026-12-03T12:03:00+00:00", "session_id": "pr-comment-fixture", "kind": "edit", "path": "/home/dev/sample/hello.py", "old": "    return 'hello, bylines'\n", "new": "    return 'hello, bylines'\n\nprint(greet())\n", "ok": true}
+{"ts": "2026-12-03T12:03:05+00:00", "session_id": "pr-comment-fixture", "kind": "visible", "line_hashes": ["1fb9f4097256db2d7b1e13aff79cee44339891a31c556b9cf6093885773b3618"]}
