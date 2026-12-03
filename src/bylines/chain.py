@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 GENESIS = "0" * 64
@@ -151,4 +152,117 @@ def check_chains(session_files: list[Path]) -> dict:
                 "files": [r["file"] for r in results]}
     return {"status": "pass",
             "note": f"{len(chained)} chain(s) verified",
+            "files": [r["file"] for r in results]}
+
+
+# ---------------------------------------------------------------------------
+# External anchoring
+#
+# The chain proves a bundle is unchanged *since redaction*, but the chain
+# sidecar lives next to the bundle: a forger can edit the bundle and
+# re-chain it, and the new chain is self-consistent.  An anchor breaks
+# that loop.  `bylines anchor` writes a small `<stem>.anchor.json` record
+# carrying the chain head; the author publishes that record somewhere
+# outside the bundle - committed into the attested repo (git history is
+# the witness), pasted into a PR comment, a gist - and a verifier checks
+# the bundle against the published anchor.  A re-created bundle has a
+# different head, so it fails even though its own chain is intact.
+#
+# What an anchor proves: the bundle existed with this head at the time
+# the anchor was published.  What it does not prove: that the redaction
+# itself was honest (same caveat as the chain), or anything about the
+# repo before the bundle was made.  bylines never becomes a signing
+# authority; anchoring uses external, public witnesses.
+# ---------------------------------------------------------------------------
+
+def anchor_sidecar(events_path: str | Path) -> Path:
+    p = Path(events_path)
+    return p.with_name(p.stem + ".anchor.json")
+
+
+def write_anchor(events_path: str | Path, out: str | Path | None = None) -> dict:
+    """Pin the chain head of a bundle into an anchor record; return it."""
+    records = read_records(events_path)
+    manifest = {
+        "bylines_anchor": 1,
+        "algo": ALGO,
+        "head": chain_head(records),
+        "events": len(records),
+        "bundle": Path(events_path).name,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    dest = Path(out) if out else anchor_sidecar(events_path)
+    dest.write_text(json.dumps(manifest, ensure_ascii=False, indent=2)
+                    + "\n", encoding="utf-8")
+    return manifest
+
+
+def verify_anchor(events_path: str | Path,
+                  anchor_path: str | Path | None = None) -> dict:
+    """Check a bundle against its anchor record.
+
+    Returns {"status": "pass"|"fail"|"missing", ...}.  "missing" means no
+    anchor record exists (the bundle was never anchored); "fail" means
+    the head in the anchor does not match the bundle on disk - the
+    bundle was edited or re-created after the anchor was published.
+    """
+    ap = Path(anchor_path) if anchor_path else anchor_sidecar(events_path)
+    if not ap.is_file():
+        return {"status": "missing", "file": str(events_path),
+                "anchor": str(ap)}
+    try:
+        manifest = json.loads(ap.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError) as exc:
+        return {"status": "fail", "file": str(events_path),
+                "anchor": str(ap),
+                "reason": f"unreadable anchor file: {exc}"}
+    if manifest.get("bylines_anchor") != 1 or manifest.get("algo") != ALGO:
+        return {"status": "fail", "file": str(events_path),
+                "anchor": str(ap),
+                "reason": "unsupported anchor file format"}
+    records = read_records(events_path)
+    head = chain_head(records)
+    if manifest.get("head") != head:
+        return {"status": "fail", "file": str(events_path),
+                "anchor": str(ap),
+                "reason": ("anchor head mismatch: bundle was edited or "
+                           "re-created after anchoring"),
+                "expected": manifest.get("head"), "actual": head}
+    return {"status": "pass", "file": str(events_path),
+            "anchor": str(ap), "head": head, "events": len(records)}
+
+
+def check_anchors(session_files: list[Path],
+                  anchor_files: list[str] | None = None) -> dict:
+    """The `anchor` check for a verify report (events harness only)."""
+    supplied: dict[str, Path] = {}
+    for raw in anchor_files or []:
+        ap = Path(raw)
+        try:
+            manifest = json.loads(ap.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            continue
+        bundle = manifest.get("bundle")
+        if isinstance(bundle, str) and bundle:
+            supplied[bundle] = ap
+        supplied.setdefault(ap.stem, ap)
+
+    results = []
+    for sf in session_files:
+        ap = supplied.get(sf.name) or supplied.get(sf.stem)
+        results.append(verify_anchor(sf, ap))
+    anchored = [r for r in results if r["status"] in ("pass", "fail")]
+    if not anchored:
+        return {"status": "warn",
+                "note": ("no anchor files found (run `bylines anchor` and "
+                         "publish the anchor file to pin the chain head "
+                         "outside the bundle)"),
+                "files": [r["file"] for r in results]}
+    if any(r["status"] == "fail" for r in anchored):
+        bad = next(r for r in anchored if r["status"] == "fail")
+        return {"status": "fail",
+                "note": f"anchor broken in {bad['file']}: {bad['reason']}",
+                "files": [r["file"] for r in results]}
+    return {"status": "pass",
+            "note": f"{len(anchored)} anchor(s) verified",
             "files": [r["file"] for r in results]}

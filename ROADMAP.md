@@ -10,9 +10,9 @@ paper that makes agent labour tradeable.
 ### Proof side (the author's experience)
 - [x] `bylines redact` — shareable bundles that keep the verdict
 - [x] Hash-chain anchoring of bundles (v0.4)
-- [ ] External anchoring: the chain head can be pinned outside the
+- [x] External anchoring: the chain head can be pinned outside the
       bundle (a git commit, a public timestamp), so a bundle cannot be
-      quietly re-created later
+      quietly re-created later (`bylines anchor`, 2026-12-03)
 - [x] A "verified by bylines" badge/snippet generated from a report —
       something the author *wants* to attach to a PR or submission (v0.5)
 

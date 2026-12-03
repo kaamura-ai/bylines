@@ -1,0 +1,159 @@
+"""Grok Build adapter: ACP updates.jsonl from ~/.grok/sessions (1.0.92).
+
+The fixture envelope (method session/update, toolCallId, rawInput /
+rawOutput, epoch timestamps) is taken from real local sessions; the
+write / search_replace argument shapes are taken from the session's
+own tool_definitions.json.  A live write-bearing session has not yet
+been captured (usage balance exhausted on the capture attempt), so
+these tests pin the adapter's contract, not a live recording.
+"""
+
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+from bylines.adapters import grok
+from bylines.cli import main
+
+POLICY = """
+[window]
+opens = "2026-12-02T00:00:00Z"
+closes = "2026-12-03T00:00:00Z"
+[counted]
+include = ["**/*.py"]
+[coverage]
+unexplained = "fail"
+"""
+
+APP = "import os\n\n\ndef main():\n    print('hello')\n"
+FINAL = "import os\n\n\ndef main():\n    print('hello world')\n"
+SID = "01a20000-0000-7000-8000-000000000001"
+
+
+def _epoch(iso: str) -> int:
+    return int(datetime.fromisoformat(iso).timestamp())
+
+
+def _upd(iso, update):
+    return json.dumps({
+        "timestamp": _epoch(iso),
+        "timestamp_us": _epoch(iso) * 1_000_000,
+        "method": "session/update",
+        "params": {"sessionId": SID, "update": update},
+    })
+
+
+def _msg(iso, text, who="user_message_chunk"):
+    return _upd(iso, {"sessionUpdate": who,
+                      "content": {"type": "text", "text": text}})
+
+
+def _call(iso, call_id, kind, raw_input, title=""):
+    return _upd(iso, {"sessionUpdate": "tool_call", "toolCallId": call_id,
+                      "title": title, "kind": kind, "status": "in_progress",
+                      "rawInput": raw_input})
+
+
+def _done(iso, call_id, status="completed", raw_output=None):
+    upd = {"sessionUpdate": "tool_call_update", "toolCallId": call_id,
+           "status": status}
+    if raw_output is not None:
+        upd["rawOutput"] = raw_output
+    return _upd(iso, upd)
+
+
+def _write_session(tmp_path: Path, rows: list[str]) -> Path:
+    sess = tmp_path / "sess"
+    sess.mkdir()
+    f = sess / "updates.jsonl"
+    f.write_text("\n".join(rows) + "\n")
+    return f
+
+
+def _setup(tmp_path: Path, rows: list[str], final: str = FINAL):
+    repo = tmp_path / "demo"
+    repo.mkdir()
+    (repo / "app.py").write_text(final)
+    sessions = tmp_path / "sessions"
+    sessions.mkdir()
+    (sessions / "updates.jsonl").write_text("\n".join(rows) + "\n")
+    policy = tmp_path / "policy.toml"
+    policy.write_text(POLICY)
+    out = tmp_path / "report.json"
+    code = main(["verify", "--repo", str(repo), "--sessions", str(sessions),
+                 "--harness", "grok", "--policy", str(policy),
+                 "--out", str(out)])
+    return code, json.loads(out.read_text())
+
+
+WRITE_CALL = {"file_path": "/home/dev/demo/app.py", "content": APP}
+EDIT_CALL = {"file_path": "/home/dev/demo/app.py",
+             "old_string": "    print('hello')",
+             "new_string": "    print('hello world')"}
+
+
+def test_grok_genuine_session_passes(tmp_path):
+    rows = [
+        _msg("2026-12-02T09:59:05+00:00", "demo の app.py を作って"),
+        _call("2026-12-02T10:00:00+00:00", "c1", "edit", WRITE_CALL),
+        _done("2026-12-02T10:00:01+00:00", "c1",
+              raw_output="Wrote /home/dev/demo/app.py"),
+        _call("2026-12-02T10:05:00+00:00", "c2", "edit", EDIT_CALL),
+        _done("2026-12-02T10:05:01+00:00", "c2",
+              raw_output="Edited /home/dev/demo/app.py"),
+    ]
+    code, report = _setup(tmp_path, rows)
+    assert code == 0
+    assert report["checks"]["reproduces"]["status"] == "pass"
+    assert report["checks"]["reproduces"]["authored_pct"] == 1.0
+
+
+def test_grok_failed_write_is_not_applied(tmp_path):
+    rows = [
+        _msg("2026-12-02T09:59:05+00:00", "demo の app.py を作って"),
+        _call("2026-12-02T10:00:00+00:00", "c1", "edit", WRITE_CALL),
+        _done("2026-12-02T10:00:01+00:00", "c1", status="failed",
+              raw_output="permission denied"),
+    ]
+    code, report = _setup(tmp_path, rows, final=APP)
+    assert code == 1
+    assert report["checks"]["coverage"]["status"] == "fail"
+
+
+def test_grok_terminal_output_marks_external(tmp_path):
+    rows = [
+        _msg("2026-12-02T09:59:05+00:00", "demo の app.py を作って"),
+        _call("2026-12-02T09:59:30+00:00", "c0", "execute",
+              {"command": "cat /tmp/downloaded.py",
+               "description": "show downloaded file"}),
+        _done("2026-12-02T09:59:31+00:00", "c0", raw_output=APP),
+        _call("2026-12-02T10:00:00+00:00", "c1", "edit", WRITE_CALL),
+        _done("2026-12-02T10:00:01+00:00", "c1",
+              raw_output="Wrote /home/dev/demo/app.py"),
+    ]
+    code, report = _setup(tmp_path, rows, final=APP)
+    assert code == 1
+    assert report["checks"]["reproduces"]["authored_pct"] == 0.0
+
+
+def test_grok_diff_content_and_dispatch(tmp_path):
+    rows = [
+        _upd("2026-12-02T10:00:00+00:00", {
+            "sessionUpdate": "tool_call", "toolCallId": "c9",
+            "title": "app.py", "kind": "edit", "status": "in_progress",
+            "content": [{"type": "diff", "path": "/home/dev/demo/app.py",
+                         "oldText": None, "newText": APP}],
+        }),
+        _done("2026-12-02T10:00:01+00:00", "c9"),
+    ]
+    f = _write_session(tmp_path, rows)
+    events = grok.load_file(f)
+    writes = [e for e in events if e.kind == "write"]
+    assert len(writes) == 1
+    assert writes[0].content == APP
+    assert writes[0].ts == datetime(2026, 12, 2, 10, 0,
+                                    tzinfo=timezone.utc)
+    # Non-update files in a session directory yield no events.
+    other = tmp_path / "chat_history.jsonl"
+    other.write_text('{"type": "user", "content": "hi"}\n')
+    assert grok.load_file(other) == []

@@ -111,8 +111,13 @@ bylines verify \
 `--harness` selects the transcript format: `muse` (Muse session JSONL,
 the default), `claude-code` (`~/.claude/projects/**/*.jsonl`, subagent
 transcripts included), `codex` (`~/.codex/sessions/**/rollout-*.jsonl`,
-including `apply_patch` writes), or `events` (redacted bylines bundles,
-below).
+including `apply_patch` writes), `gemini` (Gemini CLI
+`~/.gemini/tmp/**/chats/session-*.jsonl`), `grok` (Grok Build
+`~/.grok/sessions/**/updates.jsonl`), or `events` (redacted bylines
+bundles, below). The `gemini` and `grok` adapters are new in the v1.0
+line and have not yet been validated against a live write-bearing
+session; their parsers are defensive and their fixtures pin the
+documented formats (see the adapter docstrings).
 
 ## Redacted bundles and hash chains
 
@@ -142,6 +147,17 @@ deletion, insertion or reorder in the bundle breaks the chain.
 made before v0.4 have no sidecar and still verify (the chain check
 reports `warn`); run `bylines chain --sessions ./attestation` to anchor
 them after the fact.
+
+The chain alone has a hole: a forger can edit the bundle and re-chain
+it, and the new chain is self-consistent. `bylines anchor --sessions
+./attestation` closes it by writing a `<stem>.anchor.json` record
+carrying the chain head. Publish that record outside the bundle —
+commit it into the attested repo, paste it in a PR comment, or a gist —
+and `bylines verify --harness events` checks the bundle against it
+(`--anchor-file` points at a copy kept elsewhere). A re-created bundle
+fails the `anchor` check even though its own chain is intact. An
+anchor proves the bundle existed with that head when the anchor was
+published; it does not prove the redaction itself was honest.
 
 ## The badge
 

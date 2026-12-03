@@ -110,8 +110,10 @@ def cmd_verify(args: argparse.Namespace) -> int:
     repo_files = load_repo_files(repo)
     checks, rows = run_checks(repo_files, result, events, policy)
     if args.harness == "events":
-        from .chain import check_chains
+        from .chain import check_anchors, check_chains
         checks["chain"] = check_chains(session_files)
+        checks["anchor"] = check_anchors(session_files,
+                                         args.anchor_file)
 
     verdict = ("fail" if any(c.get("status") == "fail"
                              for c in checks.values()) else "pass")
@@ -229,6 +231,24 @@ def cmd_chain(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_anchor(args: argparse.Namespace) -> int:
+    from .chain import write_anchor
+
+    session_files = _collect_session_files(args.sessions)
+    if not session_files:
+        print("no session files found", file=sys.stderr)
+        return 2
+    for sf in session_files:
+        manifest = write_anchor(sf)
+        print(f"{sf.name}: anchor head {manifest['head'][:16]}... "
+              f"({manifest['events']} records) -> "
+              f"{Path(manifest['bundle']).stem}.anchor.json")
+        print("  publish the anchor file outside the bundle "
+              "(commit it to the repo, paste it in a PR comment, "
+              "or a gist) so a re-created bundle is caught")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="bylines", description=__doc__)
     parser.add_argument("--version", action="version",
@@ -244,6 +264,10 @@ def main(argv: list[str] | None = None) -> int:
     v.add_argument("--anchor", default=None,
                    help="slice sessions from first mention (default: repo name)")
     v.add_argument("--no-anchor", action="store_true")
+    v.add_argument("--anchor-file", nargs="*", default=None,
+                   help="anchor record(s) to check bundles against "
+                        "(events harness; default: <stem>.anchor.json "
+                        "next to each bundle)")
     v.add_argument("--out", default=None, help="write report.json here")
     v.add_argument("--md", default=None, help="write report.md here")
     v.set_defaults(func=cmd_verify)
@@ -290,6 +314,16 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--sessions", nargs="+", required=True,
                    help="events .jsonl files or directories containing them")
     c.set_defaults(func=cmd_chain)
+
+    a = sub.add_parser(
+        "anchor",
+        help="pin a bundle's chain head outside the bundle: write a "
+             "<stem>.anchor.json record to publish (commit it to the "
+             "attested repo, a PR comment, or a gist) so a re-created "
+             "bundle is caught by verify")
+    a.add_argument("--sessions", nargs="+", required=True,
+                   help="events .jsonl files or directories containing them")
+    a.set_defaults(func=cmd_anchor)
 
     args = parser.parse_args(argv)
     return args.func(args)
