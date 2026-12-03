@@ -215,3 +215,41 @@ def test_grok_live_search_replace_creation_and_edit(tmp_path):
     assert result.states == {
         "hello.txt": "Hello\nBrave New World\nfrom Grok\n"}
     assert result.warnings == []
+
+
+def test_grok_live_write_tool_shape(tmp_path):
+    # Live shapes captured 2026-12-04 (second session): the write
+    # tool's tool_call carries title "write" and a plain rawInput
+    # {file_path, content}; its updates are variant-wrapped, and
+    # the diff's oldText is "" (not null) for a creation.
+    rows = [
+        _upd("2026-12-03T23:47:00+00:00", {
+            "sessionUpdate": "tool_call", "toolCallId": "c1",
+            "title": "write",
+            "rawInput": {"file_path": "/tmp/grok-test2/notes.txt",
+                         "content": "alpha\nbeta\n"}}),
+        _upd("2026-12-03T23:47:00+00:00", {
+            "sessionUpdate": "tool_call_update", "toolCallId": "c1",
+            "kind": "edit",
+            "title": "Write `/tmp/grok-test2/notes.txt`",
+            "content": [{"type": "diff",
+                         "path": "/tmp/grok-test2/notes.txt",
+                         "oldText": "", "newText": "alpha\nbeta\n"}],
+            "rawInput": {"variant": "Write",
+                         "file_path": "/tmp/grok-test2/notes.txt",
+                         "content": "alpha\nbeta\n"}}),
+        _upd("2026-12-03T23:47:01+00:00", {
+            "sessionUpdate": "tool_call_update", "toolCallId": "c1",
+            "status": "completed",
+            "content": [{"type": "diff",
+                         "path": "/tmp/grok-test2/notes.txt",
+                         "oldText": "", "newText": "alpha\nbeta\n"}]}),
+    ]
+    f = _write_session(tmp_path, rows)
+    events = grok.load_file(f)
+    writes = [e for e in events if e.kind == "write"]
+    assert len(writes) == 1
+    assert writes[0].content == "alpha\nbeta\n"
+    result = replay(events, "grok-test2")
+    assert result.states == {"notes.txt": "alpha\nbeta\n"}
+    assert result.warnings == []

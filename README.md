@@ -116,10 +116,10 @@ including `apply_patch` writes), `gemini` (Gemini CLI
 `~/.grok/sessions/**/updates.jsonl`), `antigravity` (Antigravity CLI
 `~/.gemini/antigravity-cli/brain/**/.system_generated/logs/transcript_full.jsonl`),
 or `events` (redacted bylines bundles, below). The `grok`
-adapter was validated against a live Grok Build 1.0.92 session
-on 2026-12-04 for its `search_replace` shapes — including file
-creation through an empty `old_string`; the `write` tool's own
-live shape remains unobserved (see the adapter docstring). The
+adapter was validated against live Grok Build 1.0.92 sessions
+on 2026-12-04 for both of its writing tools — `search_replace`
+(including file creation through an empty `old_string`) and
+`write` (see the adapter docstring). The
 `gemini` adapter is unvalidated and
 ships as provisional in v1.0: Google retired Gemini CLI for
 individual accounts on 2026-06-18, so a live session can now only

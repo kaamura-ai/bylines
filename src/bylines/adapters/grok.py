@@ -43,10 +43,14 @@ Format notes (established from first-party local evidence, Grok Build
     so an empty old_string (or an empty oldText in a diff) is
     replayed as a write, mirroring the Gemini adapter: as an edit
     it would be dropped by replay as a change to a never-written
-    file, losing the file and every later edit to it.  The write
-    tool's own live shape remains unobserved; extraction stays
-    defensive (rawInput dict or JSON string, possibly nested, diff
-    entries, locations[]).
+    file, losing the file and every later edit to it.  A second
+    live session the same day captured the write tool itself:
+    title "write", a plain rawInput {file_path, content}, and a
+    variant-wrapped update ({"variant": "Write", ...}) whose diff
+    carries oldText "" for a creation.  Both writing tools are
+    therefore live-validated; extraction stays defensive (rawInput
+    dict or JSON string, possibly nested, diff entries,
+    locations[]).
 
 Sighting rules mirror the other adapters: tool outputs are visible
 (external); chat text rides on meta events only; reasoning is never

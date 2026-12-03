@@ -32,8 +32,8 @@ GitHub Release versions.
   fails when a bundle was re-created and re-chained after anchoring.
 
 Of the new adapters, Antigravity and Grok were validated against
-live sessions on 2026-12-04 (Grok for its search_replace shapes;
-its write tool remains unobserved). The Gemini adapter ships
+live sessions on 2026-12-04 (Grok for both of its writing
+tools). The Gemini adapter ships
 provisional: Google
 retired Gemini CLI for individual accounts on 2026-06-18, so live
 capture now requires an enterprise licence or a paid API key.
