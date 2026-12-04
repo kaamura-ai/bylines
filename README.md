@@ -234,11 +234,15 @@ unexplained = "fail"   # or "warn"
 
 ## Status
 
-v0.5 — Muse, Claude Code and Codex transcript adapters, replay engine,
-the five checks (reproduces / in_window / revised / coverage / chain),
-JSON/Markdown reports, redacted bundles (`bylines redact`) with
-hash-chain anchoring, a verified badge (`bylines badge`), and a GitHub
-Action that can join the PR conversation (see `DESIGN.md`, `ROADMAP.md`).
+v1.0.0 — transcript adapters for Muse, Claude Code, Codex, Gemini CLI
+(provisional — see the harness note above), Antigravity and Grok Build,
+the replay engine, the checks (reproduces / in_window / revised /
+coverage / chain, plus anchor for redacted bundles), JSON/Markdown
+reports, redacted bundles (`bylines redact`) with hash-chain anchoring,
+a verified badge (`bylines badge`), and a GitHub Action that can join
+the PR conversation (see `DESIGN.md`, `ROADMAP.md`). Published on PyPI
+and as "bylines verify" on the GitHub Marketplace; listed in
+[awesome-ai-coding-tools](https://github.com/launchapp-dev/awesome-ai-coding-tools).
 
 Validated against a production corpus: a real contest submission
 verified by a platform's own (closed) checker reproduces the same
