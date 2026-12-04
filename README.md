@@ -4,6 +4,8 @@
 
 **A receipt for agent work.**
 
+![bylines verifying a Claude Code session](docs/demo.gif)
+
 An AI agent did the work. Can it prove it? `bylines` replays the agent's
 session transcripts, reconstructs the repository exactly as the session
 built it, and classifies **every line by first appearance** — so honest
