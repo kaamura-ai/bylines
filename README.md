@@ -60,6 +60,36 @@ doctored transcript and chain that. The full threat model is in
 substantial, and make honest work readable. That is all, and it is
 enough to be useful.
 
+## How bylines differs
+
+Other tools attest agent work too. The difference is where the evidence
+comes from:
+
+- **Recorder-based tools** (e.g. Chainloop, CodeStamp) capture the
+  session as it happens, through their own hooks or recorder. That gives
+  them signed evidence from the moment of the work — but the recorder
+  has to be installed *before* the session starts, and the evidence is
+  whatever their recorder saw.
+- **In-session checkers** (e.g. Fairmark Verify) run inside one harness
+  and check the agent's claims as the session ends. Useful, and limited
+  to that harness and that moment.
+- **Viewers** (e.g. agentplay) make transcripts readable but issue no
+  verdict.
+
+`bylines` works **after the fact**, on the transcripts the harnesses
+already wrote — Claude Code, Codex, Gemini CLI, Antigravity and Grok
+Build, plus Muse. Nothing to install into the session, and work
+that is already done can still be verified. It reconstructs the
+repository from the transcript, classifies every line by first
+appearance, and emits a deterministic pass/fail verdict that anyone can
+re-run offline — including as a GitHub Action comment on the pull
+request itself.
+
+The trade-off is the one stated above: a recorder present during the
+session can sign evidence a post-hoc replay cannot. bylines raises the
+cost of faking instead — and needs no one's permission, or foresight,
+to check work that already happened.
+
 ## For reviewers: check a receipt
 
 Given a repository and its transcripts (raw, or a redacted bundle),
