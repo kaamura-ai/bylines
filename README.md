@@ -157,9 +157,14 @@ ships as provisional in v1.0: Google retired Gemini CLI for
 individual accounts on 2026-06-18, so a live session can now only
 be produced under an enterprise Code Assist licence or a paid
 API key, neither of which this project uses. The `antigravity` adapter was validated
-against a live Antigravity CLI 1.5.20 session on 2026-12-04 for
-its `write_file` / `edit_file` shapes; the line-range
-`replace_file_content` shape remains unvalidated.
+against live Antigravity CLI 1.5.20 sessions on 2026-12-04 and
+2026-12-05 for its `write_file` / `edit_file` shapes — the CLI
+agent's complete writing toolset: asked in a live session to use
+the line-range `replace_file_content` tool, the agent declined
+and reported it is not in its toolset (the name survives in the
+binary's embedded guide, presumably for the IDE surface). The
+adapter handles that shape defensively, for transcripts
+produced by other Antigravity surfaces.
 
 ## Redacted bundles and hash chains
 

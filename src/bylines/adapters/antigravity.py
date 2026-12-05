@@ -43,8 +43,17 @@ direction).  ``edit_file`` takes string-replace arguments
 Live validation (2026-12-04, agy 1.5.20, print mode): a real
 session's ``write_file`` call carries ``{Path, Content}`` and its
 edit is ``edit_file`` with ``{Path, Target, Replacement}``; the
-adapter reproduces the resulting file exactly.  The line-range
-``replace_file_content`` shape above remains unvalidated.
+adapter reproduces the resulting file exactly.  A second live
+session on 2026-12-05 re-confirmed ``write_file`` (replayed at
+100% authored) and established that the line-range tools are not
+in the CLI agent's toolset at all: asked to use
+``replace_file_content``, the agent declined and named its
+file-modification tools as ``edit_file``, ``write_file`` and
+``run_command``.  The names survive in the binary's embedded
+guide - presumably for the IDE surface - so the line-range
+handling above stays as defensive support for transcripts from
+other Antigravity surfaces.  Every writing tool the CLI itself
+offers is live-validated.
 
 Calls and results have no shared id: results arrive as later steps
 (``CODE_ACTION``) correlated by position.  A call counts as applied
