@@ -1,6 +1,9 @@
 # bylines
 
 [![CI](https://github.com/kaamura-ai/bylines/actions/workflows/ci.yml/badge.svg)](https://github.com/kaamura-ai/bylines/actions)
+[![PyPI](https://img.shields.io/pypi/v/bylines.svg)](https://pypi.org/project/bylines/)
+[![Downloads](https://img.shields.io/pypi/dm/bylines.svg)](https://pypi.org/project/bylines/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 **A receipt for agent work.**
 
