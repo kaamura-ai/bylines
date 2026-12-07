@@ -291,6 +291,14 @@ verdict under bylines, from both the raw and the redacted transcript.
 See `examples/self-verification/` for bylines verifying its own
 development session — bundle, policy and report included, warts and all.
 
+## Support
+
+bylines is a one-maintainer project. If it proves useful, the most
+helpful thing you can do is [star the repository](https://github.com/kaamura-ai/bylines)
+so other maintainers can find it — or open an issue when a verdict
+looks wrong. A wrong verdict is this project's most valuable bug
+report.
+
 ## License
 
 MIT
