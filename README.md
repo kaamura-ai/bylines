@@ -299,6 +299,12 @@ so other maintainers can find it — or open an issue when a verdict
 looks wrong. A wrong verdict is this project's most valuable bug
 report.
 
+## Writing
+
+- [bylines 1.0: a receipt for agent work, now across all five majors](https://dev.to/kaamuraai/bylines-10-a-receipt-for-agent-work-now-across-all-five-majors-3j38)
+- [My tests all passed. The first real Grok session failed.](https://dev.to/kaamuraai/my-tests-all-passed-the-first-real-grok-session-failed-1bg2)
+- [How to verify what your AI coding agent actually did — by replaying its session transcript](https://dev.to/kaamuraai/how-to-verify-what-your-ai-coding-agent-actually-did-by-replaying-its-session-transcript-1lb4)
+
 ## License
 
 MIT
