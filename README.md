@@ -290,6 +290,8 @@ verdict under bylines, from both the raw and the redacted transcript.
 
 See `examples/self-verification/` for bylines verifying its own
 development session — bundle, policy and report included, warts and all.
+The maintainer's own agent also runs bylines as a registered skill, so the
+receipt gets dogfooded on real work, not just in tests.
 
 ## Support
 
