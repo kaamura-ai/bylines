@@ -4,7 +4,7 @@ All notable changes to bylines are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/); versions are the PyPI /
 GitHub Release versions.
 
-## [Unreleased]
+## [1.1.0] - 2026-12-22
 
 ### Added
 

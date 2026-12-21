@@ -22,8 +22,7 @@ No repo, no transcript, no setup — a synthetic session, verified live,
 then caught smuggling a file it never wrote:
 
 ```
-pipx run bylines demo   # lands in the next release; from a clone today:
-                        # PYTHONPATH=src python3 -m bylines.cli demo
+pipx run bylines demo
 ```
 
 ```
