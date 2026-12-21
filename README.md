@@ -16,6 +16,25 @@ agent work comes with a receipt the author can hand over, and anyone can
 check. Not a policing tool: a piece of paper that makes agent labour
 legible, and tradeable.
 
+## Try it in 60 seconds
+
+No repo, no transcript, no setup — a synthetic session, verified live,
+then caught smuggling a file it never wrote:
+
+```
+pipx run bylines demo   # lands in the next release; from a clone today:
+                        # PYTHONPATH=src python3 -m bylines.cli demo
+```
+
+```
+1) The honest repo:
+   bylines: verified — authored 100.0%, revised x1
+
+2) Now someone slips in a file the session never wrote:
+   bylines: FAILED — authored 83.3%, revised x1
+     secret.py: unexplained (3/6 lines authored, replay: none)
+```
+
 ## For authors: prove your work
 
 You steered an agent through a real session — hours of iteration, not a

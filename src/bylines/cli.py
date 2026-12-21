@@ -13,6 +13,7 @@ from pathlib import Path
 from . import __version__
 from .adapters import ADAPTERS
 from .checks import load_repo_files, run_checks
+from .demo import cmd_demo
 from .events import Event
 from .policy import Policy
 from .replay import replay
@@ -347,6 +348,12 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--sessions", nargs="+", required=True,
                    help="events .jsonl files or directories containing them")
     a.set_defaults(func=cmd_anchor)
+
+    d = sub.add_parser("demo",
+                       help="60-second zero-setup demo: verify a synthetic "
+                            "repo against its session, then catch a "
+                            "smuggled file")
+    d.set_defaults(func=cmd_demo)
 
     args = parser.parse_args(argv)
     return args.func(args)

@@ -4,6 +4,15 @@ All notable changes to bylines are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/); versions are the PyPI /
 GitHub Release versions.
 
+## [Unreleased]
+
+### Added
+
+- `bylines demo`: a 60-second zero-setup demo. Builds a synthetic repo
+  and the session that supposedly wrote it, verifies the honest version
+  (PASS), then slips in a file the session never wrote and shows it
+  caught as unexplained.
+
 ## [1.0.0] - 2026-12-04
 
 ### Added
