@@ -4,6 +4,7 @@
 [![PyPI](https://img.shields.io/pypi/v/bylines.svg)](https://pypi.org/project/bylines/)
 [![Downloads](https://img.shields.io/pypi/dm/bylines.svg)](https://pypi.org/project/bylines/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Listed in Awesome Agent Skills](https://sagargupta.online/awesome-skills/badge.svg)](https://github.com/Sagargupta16/awesome-skills)
 
 **A receipt for agent work.**
 
