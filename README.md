@@ -240,18 +240,42 @@ the Markdown snippet to paste next to it:
 No badge service, no tracking pixel, no network: the SVG is generated
 locally from your report and lives in your repo like any other file.
 
+## Receipt gallery: third-party public work
+
+Not just our own demo: [docs/gallery.md](docs/gallery.md) holds real
+receipts from public repositories that commit their own agent
+transcripts, verified exactly as a reviewer would — verdicts as
+measured, FAILs included. One repo's committed sessions cover only a
+23-minute setup window, and the receipt says so (authored 2.5%)
+instead of letting "transcripts are committed" imply attestation.
+
 ## GitHub Action
 
-Commit a redacted bundle with your repo and verify it in CI:
+Commit a redacted bundle with your repo and verify it in CI. Minimal
+workflow (`.github/workflows/bylines.yml`):
 
 ```yaml
-- uses: actions/checkout@v4
-- uses: kaamura-ai/bylines@v1.0.0
-  with:
-    sessions: ./attestation
-    harness: events
-    policy: ./policy.toml
+name: bylines verify
+on: [pull_request]
+permissions:
+  pull-requests: write   # for the verdict comment
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: kaamura-ai/bylines@v1.1.0
+        with:
+          sessions: ./attestation
+          harness: events
+          policy: ./policy.toml
 ```
+
+See [`examples/pr-comment/`](examples/pr-comment/) for a complete,
+self-contained fixture (sample code, redacted bundle, policy) that
+this repository's own workflow runs on every pull request — including
+[PR #1](https://github.com/kaamura-ai/bylines/pull/1), where the
+action posted its verdict comment on its own dogfood PR.
 
 The action fails the job on a `fail` verdict and uploads `report.json` /
 `report.md` as artifacts.
@@ -292,7 +316,7 @@ unexplained = "fail"   # or "warn"
 
 ## Status
 
-v1.0.0 — transcript adapters for Muse, Claude Code, Codex, Gemini CLI
+v1.1.0 — transcript adapters for Muse, Claude Code, Codex, Gemini CLI
 (provisional — see the harness note above), Antigravity and Grok Build,
 the replay engine, the checks (reproduces / in_window / revised /
 coverage / chain, plus anchor for redacted bundles), JSON/Markdown

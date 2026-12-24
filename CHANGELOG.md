@@ -4,6 +4,20 @@ All notable changes to bylines are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/); versions are the PyPI /
 GitHub Release versions.
 
+## [Unreleased]
+
+### Added
+
+- `docs/gallery.md`: receipt gallery from third-party public
+  repositories that commit their own agent transcripts, verified as a
+  reviewer would, FAILs included.
+
+### Changed
+
+- GitHub Action: default `version` input bumped to 1.1.0; README
+  Action section now leads with a complete minimal workflow and links
+  the `examples/pr-comment/` fixture and the PR #1 dogfood comment.
+
 ## [1.1.0] - 2026-12-22
 
 ### Added
