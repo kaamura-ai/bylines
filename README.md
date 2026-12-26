@@ -325,7 +325,8 @@ reports, redacted bundles (`bylines redact`) with hash-chain anchoring,
 a verified badge (`bylines badge`), and a GitHub Action that can join
 the PR conversation (see `DESIGN.md`, `ROADMAP.md`). Published on PyPI
 and as "bylines verify" on the GitHub Marketplace; listed in
-[awesome-ai-coding-tools](https://github.com/launchapp-dev/awesome-ai-coding-tools).
+[awesome-ai-coding-tools](https://github.com/launchapp-dev/awesome-ai-coding-tools)
+and [awesome-skills](https://github.com/Sagargupta16/awesome-skills).
 
 Validated against a production corpus: a real contest submission
 verified by a platform's own (closed) checker reproduces the same
